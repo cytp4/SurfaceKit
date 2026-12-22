@@ -4,6 +4,10 @@
 
 支持晶体构建与三维编辑、表面切割、吸附位点预览、研究分支、作业管理和结果分析。示例结构用于建模和流程演示，稳定性与收敛性需另行计算验证。
 
+## 开发分工
+
+在[十人代码分工与共享文件说明](docs/WORKFLOW_OWNERS.md)中查看每条工作流的源码、函数边界、分支示例与起步测试。[Excel 分工表](docs/SurfaceKit-Beta2.xlsx)列出验收任务。请用 Issue 认领具体改动，通过 Pull Request 复核。
+
 ## 下载组内试用包
 
 请在 [0.2.21 Beta 1 发布页](https://github.com/cytp4/SurfaceKit/releases/tag/v0.2.21-beta.1) 选择 `SurfaceKit-0.2.21-Beta-1.zip`。完整解压后，Mac 双击 `Start.command`，Windows x64 双击 `Start.cmd`。首次需联网安装运行环境。阅读「先读我.txt」可试做 P/Ag(111) 模型。
