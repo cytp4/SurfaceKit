@@ -1,0 +1,24 @@
+.annotations{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.annotations span{position:absolute;top:0;left:0;white-space:nowrap;font:600 12px/1.4 system-ui}
+.annotations .fixed{color:#783316;background:#fff2dc;border:1px solid #e6c59b;border-radius:4px;padding:0 3px}
+.annotations .measurement{color:#552656;background:#fff7ff;border:1px solid #b778b4;border-radius:5px;padding:2px 5px}
+
+.annotations .desk-marker {
+  pointer-events: auto;
+  position:absolute;
+  top:0;
+  left:0;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  padding:0;
+  background:#087f76;
+  color:white;
+  border:2px solid white;
+  font:600 13px system-ui;
+  cursor:pointer;
+  box-shadow:0 1px 5px #152d4544;
+  z-index:1;
+}
+.annotations .desk-marker:disabled {background:#748392;cursor:not-allowed}
+.annotations .desk-marker:is(:hover,:focus-visible){border-color:#ffb552}

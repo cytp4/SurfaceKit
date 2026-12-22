@@ -1,0 +1,30 @@
+.project-config-header {
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid #e8efeb;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fbfdfb;
+}
+.project-config-header h2 {margin: 0; font-size: 20px; font-weight: 600}
+.project-config-header p, .project-config-note {margin: 5px 0; color: #60756d; font-size: 12px}
+.project-config-body {padding: 16px 22px 24px; max-height: 70vh; overflow: auto}
+.project-config-body h3 {font-size: 13px; margin: 18px 0 10px}
+.project-config-body .ant-alert {margin: 10px 0}
+.project-config-path {display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px}
+.project-config-path code {overflow-wrap: anywhere; color: #496d60}
+.project-config-body .ant-collapse {margin-top: 14px; border-color: #e2ebe6}
+.project-config-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 16px}
+.project-config-field {min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px}
+.project-config-field label, .project-config-profile label {font-weight: 550; font-size: 12px}
+.project-config-field .ant-select, .project-config-field .ant-input-number, .project-config-field > .ant-input {width: 100%}
+.project-config-field small {font-size: 10px; color: #60756d}
+.project-config-dot {display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-left: 6px; background: #c79432}
+.project-config-profile {display: flex; flex-direction: column; align-items: stretch; gap: 6px; max-width: 440px; margin: 16px 0}
+.project-config-mesh {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 5px}
+.project-config-add {display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid #e8efeb; margin-top: 20px; padding-top: 12px}
+.project-config-add > .ant-input {flex: 1 1 160px; width: auto}
+.project-config-add > .ant-select {min-width: 82px}
+.project-config-loading {padding: 30px 0; text-align: center; color: #60756d}

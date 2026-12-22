@@ -1,0 +1,614 @@
+\documentclass[11pt]{article}
+\errorcontextlines=999
+
+\usepackage[a4paper,margin=22mm]{geometry}
+\usepackage{xeCJK}
+\usepackage{enumitem}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyvrb}
+\setCJKmainfont[NFSSFamily=msyh]{Microsoft YaHei}
+\setCJKsansfont[NFSSFamily=msyhss]{Microsoft YaHei}
+\setCJKmonofont[NFSSFamily=msyhmono]{Microsoft YaHei}
+\xeCJKsetup{PunctStyle=plain}
+\setlist[itemize]{leftmargin=2em,itemsep=2pt}
+\setlist[enumerate]{leftmargin=2em,itemsep=2pt}
+\renewcommand{\arraystretch}{1}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\todo}{\textcolor{orange!70!black}{功能待开发，后续完善。}}
+
+\begin{document}
+\begin{center}
+{\LARGE SiMatKit v0.1.68 用户手册\par}
+\vspace{6pt}
+{\large Surface and Interface Materials Toolkit\par}
+\vspace{8pt}
+运行命令：surfacekit\par
+\vspace{4pt}
+2026年6月15日
+\end{center}
+\vspace{12pt}
+\tableofcontents
+\newpage
+
+\section{软件简介}
+
+SiMatKit v0.1.68，全称为 \textbf{Surface and Interface Materials Toolkit}，是面向 VASP
+材料计算流程的交互式工具包。当前版本主要聚焦以下任务：
+
+\begin{itemize}
+  \item 从 Materials Project 下载和管理 bulk POSCAR。
+  \item 生成 bulk 晶格扫描计算输入，分析 EOS，并导出优化 bulk POSCAR。
+  \item 从优化 bulk POSCAR 或手动 POSCAR 生成 surface slab。
+  \item 生成单原子吸附结构和层间嵌入结构。
+  \item 生成 cluster 结构。
+  \item 管理 LSF 集群上的 VASP 作业提交、查询、失败续算和 kill job。
+\end{itemize}
+
+当前程序的运行命令仍然是 \code{surfacekit}。这样可以保持已有脚本、安装方式和项目目录兼容。
+后续 interface 功能成熟后，可以再考虑增加或切换到 \code{simatkit} 命令。
+
+\section{Linux 安装与运行}
+
+\subsection{从 zip 包安装}
+
+将压缩包上传到 Linux 服务器后，执行：
+
+\begin{Verbatim}[fontsize=\small]
+unzip surfacekit-linux-deploy-20260923-simatkit-v0.1.51.zip
+cd surfacekit
+bash install_linux.sh
+source .venv/bin/activate
+surfacekit --help
+surfacekit
+\end{Verbatim}
+
+安装脚本默认在当前安装目录创建 \code{.venv}。在交互终端中，脚本会询问是否复用集群或系统已有
+Python 包：
+
+\begin{Verbatim}[fontsize=\small]
+Use cluster/system Python packages if available? yes/no [yes]:
+\end{Verbatim}
+
+推荐直接回车选择 \code{yes}。这样如果集群中已经有 \code{pymatgen}、\code{ase}、\code{networkx}、\code{mp-api}
+等包，安装脚本会优先复用；只有缺失的依赖才会尝试安装。
+
+\subsection{常用安装选项}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.34\linewidth}p{0.58\linewidth}}
+\toprule
+命令 & 说明 \\
+\midrule
+\code{bash install\_linux.sh} & 推荐方式。交互询问是否复用系统包，只安装缺失依赖。\\
+\code{SURFACEKIT\_INSTALL\_DEPS=0 bash install\_linux.sh} & 不主动安装依赖，只安装 SiMatKit 源码；若发现缺包，会提示是否补装。\\
+\code{SURFACEKIT\_INSTALL\_DEPS=1 bash install\_linux.sh} & 强制按 \code{requirements-linux.txt} 安装或更新依赖。\\
+\code{SURFACEKIT\_USE\_SYSTEM\_SITE\_PACKAGES=1 bash install\_linux.sh} & 非交互模式下强制复用系统 Python 包。\\
+\code{PYTHON\_BIN=/path/to/python3.11 bash install\_linux.sh} & 指定 Python 解释器（最低 Python 3.11；未指定时依次检查 3.12、3.11 和兼容的 python3）。\\
+\bottomrule
+\end{longtable}
+
+\subsection{启动和退出}
+
+进入项目目录后运行：
+
+\begin{Verbatim}[fontsize=\small]
+source .venv/bin/activate
+surfacekit
+\end{Verbatim}
+
+首次进入空目录时，程序会提示是否创建 \code{workflow.toml} 和 \code{.swf/workflow.sqlite}。
+通常直接回车选择默认 \code{yes} 即可。
+
+\section{项目目录建议}
+
+推荐一个计算项目保留自己的工作目录，例如：
+
+\begin{Verbatim}[fontsize=\small]
+project/
+  workflow.toml
+  inputs/
+  generated/
+  runs/
+  analysis/
+  .swf/
+\end{Verbatim}
+
+\begin{itemize}
+  \item \code{inputs/}：本项目使用的输入结构，例如从 MP library 导入的 bulk POSCAR、优化后的 bulk POSCAR。
+  \item \code{generated/bulk/}：bulk 晶格扫描结构和计算输入。目录采用
+  \code{化学式\_空间群符号编号\_晶胞类型}，例如 \code{Au\_Fm-3m225\_primitive}；
+  不把 Materials Project 编号写入生成目录名。
+  \item \code{generated/surface/}：surface slab 结构和计算输入。材料族目录采用
+  \code{化学式\_Miller指数\_体相空间群}，例如 \code{Au\_111\_Fm-3m225}。
+  \item \code{generated/adsorption/}：吸附和层间嵌入结构。已有 slab 模式采用
+  \code{化学式\_表面\_termination\_层数/超胞}；无法可靠获知 Miller 指数时采用
+  \code{化学式\_slab\_层数\_短结构指纹}，避免不同 slab 同名覆盖。
+  \item \code{generated/cluster/}：cluster 结构。
+  \item \code{analysis/}：分析结果、CSV/JSON、摘要文件。
+  \item \code{.swf/}：内部数据库、latest 状态、API key 等。
+\end{itemize}
+
+Materials Project 下载的长期可复用 POSCAR 默认放在：
+
+\begin{Verbatim}[fontsize=\small]
+~/surfacekit_data/materials/mp/
+\end{Verbatim}
+
+\section{主菜单概览}
+
+运行 \code{surfacekit} 后，可以看到编号式菜单。输入编号进入对应模块，输入 \code{0} 返回或退出。
+
+\begin{longtable}{p{0.12\linewidth}p{0.34\linewidth}p{0.44\linewidth}}
+\toprule
+编号 & 模块 & 当前用途 \\
+\midrule
+01 & Project / Configuration & 项目配置、POTCAR、scheduler、VASP profile、数据库状态。\\
+02 & Materials Project / Structure Input & MP API、MP POSCAR library 下载、导入、统计。\\
+03 & Bulk Workflow & bulk POSCAR 分析、晶格扫描、EOS 分析、优化 bulk 导出。\\
+04 & Surface Slab Workflow & bulk POSCAR 分析、surface slab 生成。\\
+05 & Adsorption Structure Generation & 单原子吸附和层间嵌入结构生成。\\
+06 & Surface Symmetry / Wallpaper Group & \todo\\
+07 & Cluster Workflow & cluster 结构生成和结果摘要。\\
+08 & VASP Job Management & LSF 队列、vasp.lsf、提交、失败续算、kill job。\\
+09 & Result Analysis & OUTCAR 能量汇总、吸附与表面热力学分析。\\
+99 & Help / Documentation & 简短帮助信息。\\
+\bottomrule
+\end{longtable}
+
+\section{01 Project / Configuration}
+
+该模块用于管理当前项目的默认配置。建议先在这里确认 POTCAR 路径和 VASP 输入 profile。
+
+\subsection*{已实现功能}
+
+\begin{itemize}
+  \item \textbf{01 Show current config}：查看当前 \code{workflow.toml} 中的关键配置摘要。
+  \item \textbf{02 Edit / generate workflow.toml}：生成、编辑或同步 \code{workflow.toml}。
+  \item \textbf{03 Check / configure POTCAR paths}：检查 POTCAR 根目录和推荐势路径。
+  \item \textbf{04 Check scheduler / queue settings}：检查 scheduler、默认队列等作业系统配置。
+  \item \textbf{05 View / edit VASP input profiles}：查看和编辑 INCAR/KPOINTS 默认 profile，预览 VASP 输入包。
+  \item \textbf{06 Show project database status}：查看项目数据库路径、记录数量、任务类型统计和最近记录摘要。
+\end{itemize}
+
+\subsection*{操作建议}
+
+\begin{enumerate}
+  \item 第一次使用时，先进入 \code{01 -> 03} 配置 POTCAR 路径。
+  \item 进入 \code{01 -> 05} 检查 VASP input profiles。默认 INCAR 的 \code{ENCUT} 建议为 auto，从 POTCAR 的 ENMAX 自动确定。
+  \item 若旧项目中还保留历史默认值 \code{kspacing=0.20} 或 \code{0.30}，可在 \code{01 -> 02} 中选择同步到当前默认值 \code{0.25}。
+\end{enumerate}
+
+\section{02 Materials Project / Structure Input}
+
+该模块用于管理 Materials Project 结构来源。推荐把 MP 下载结果长期保存在全局 MP library 中，
+再按项目需要导入到当前项目 \code{inputs/bulk/from\_mp/}。
+
+\subsection*{已实现功能}
+
+\begin{itemize}
+  \item \textbf{01 Show / check MP API key status}：检查当前项目是否已设置 MP API key。
+  \item \textbf{02 Set or update MP API key}：设置或更新 MP API key。
+  \item \textbf{03 Show MP POSCAR library status}：显示 MP library 路径、POSCAR 总数、output directories 和 leaf directories。
+  \item \textbf{04 Set MP POSCAR library path}：修改 MP POSCAR library 路径。
+  \item \textbf{05 Download POSCAR files from MP library}：按元素、能量、原子数等条件下载 POSCAR 到 MP library。
+  \item \textbf{06 Import MP library POSCARs into current project}：从 MP library 选择 POSCAR 导入当前项目。
+  \item \textbf{07 Summarize downloaded POSCAR files}：对下载的 POSCAR 目录进行摘要统计。
+\end{itemize}
+
+\subsection*{典型操作}
+
+\begin{enumerate}
+  \item 进入 \code{02 -> 02} 设置 MP API key。
+  \item 进入 \code{02 -> 04} 确认 MP library，例如 \code{\textasciitilde/surfacekit\_data/materials/mp}。
+  \item 进入 \code{02 -> 05} 下载 bulk POSCAR。
+  \item 进入 \code{02 -> 06} 将需要的 POSCAR 复制到当前项目。
+\end{enumerate}
+
+\section{03 Bulk Workflow}
+
+该模块用于 bulk 结构分析、晶格扫描、EOS 拟合和优化 bulk POSCAR 导出。生成 bulk 扫描输入时，
+默认不生成 \code{vasp.lsf}，提交作业统一在 \code{08 VASP Job Management} 中完成。
+
+\subsection*{已实现功能}
+
+\begin{itemize}
+  \item \textbf{01 Analyze POSCAR symmetry / lattice information}：递归或手动选择 POSCAR，分析晶格、空间群和对称性。
+  \item \textbf{02 Generate symmetry-aware ISIF=2 bulk scan inputs}：生成一系列缩放晶格的 bulk 计算输入。
+  \item \textbf{03 Analyze bulk scan results and run EOS fitting}：分析 bulk 扫描 OUTCAR/OSZICAR；一维体积扫描使用 Birch--Murnaghan EOS，多参数扫描使用局部二次晶格能量响应面。
+  \item \textbf{04 Optimize lattice constants / export refined bulk inputs}：根据分析结果生成边界补点或低能区加密扫描结构。
+  \item \textbf{05 Export optimized bulk POSCARs to inputs/bulk}：将可靠的 EOS/多参数响应面拟合结构或 best calculated bulk POSCAR 导出到 \code{inputs/bulk/opt\_*}。
+  \item \textbf{06 List bulk workflow records}：显示 bulk workflow 简洁摘要。
+\end{itemize}
+
+\subsection*{典型操作}
+
+\begin{enumerate}
+  \item 用 \code{03 -> 01} 分析待优化的 bulk POSCAR。
+  \item 用 \code{03 -> 02} 生成 ISIF=2 bulk scan 输入。推荐使用固定 bulk scan KPOINTS 网格，避免不同缩放结构之间 KPOINTS 不一致。
+  \item 到 \code{08} 提交 VASP 作业。
+  \item 计算完成后，用 \code{03 -> 03} 分析晶格--能量关系。立方或各向同性单参数扫描使用 EOS；四方、六方、三方和正交多参数扫描分别拟合 $E(a,c)$ 或 $E(a,b,c)$，并输出以 meV/atom 着色的响应面图。
+  \item 多参数扫描中的 volume 不能唯一表示晶格形状，因此 energy--volume 图仅作散点诊断，不进行 EOS 拟合。只有 Hessian 正定、极小值位于扫描内部且拟合误差合格时才推荐拟合晶格。
+  \item 如果最低能量点位于扫描边界，用 \code{03 -> 04} 只沿缺失的晶格参数方向补点；低能区加密也按独立晶格参数逐轴进行。
+  \item 最后用 \code{03 -> 05} 导出优化 bulk POSCAR，供 surface slab 使用。
+\end{enumerate}
+
+\section{04 Surface Slab Workflow}
+
+该模块用于从 bulk POSCAR 生成 surface slab。推荐优先使用 \code{03 -> 05} 导出的优化 bulk POSCAR，
+而不是直接使用 MP 下载的原始 bulk POSCAR。
+
+\subsection*{已实现功能}
+
+\begin{itemize}
+  \item \textbf{01 Analyze bulk POSCAR symmetry / lattice information}：采用和 bulk workflow 一致的 POSCAR 选择逻辑，分析 bulk POSCAR。
+  \item \textbf{02 Generate slab models from POSCAR}：选择优化 bulk POSCAR或手动 POSCAR，生成 slab 模型和 VASP 输入文件。
+  \item \textbf{04 Local surface registry slip from slab POSCAR}：从已有 FCC(111)/HCP(0001) slab 出发，对上表面规则局域区域做整体 hollow-to-hollow registry 滑移，并生成新的 VASP 输入包。
+  \item \textbf{05 Strain-distributed registry slip with three empty channels}：原 06 功能，同尺度规则三角内核与三条空通道；原算法、参数和输出路径不变。
+\end{itemize}
+
+\subsection*{待开发功能}
+
+\begin{itemize}
+  \item \textbf{03 Analyze generated slab VASP convergence}：\todo
+\end{itemize}
+
+\subsection*{典型操作}
+
+\begin{enumerate}
+  \item 先在 \code{03 Bulk Workflow} 中导出优化 bulk POSCAR 到 \code{inputs/bulk/opt\_*}。
+  \item 进入 \code{04 -> 02}，优先选择优化 bulk POSCAR。
+  \item 设置 Miller 指数、层数、termination、是否生成 surface supercell。
+  \item 设置 KPOINTS 的 \code{kspacing}。reciprocal lattice vectors 明确包含 $2\pi$，单位为 \code{A\string^-1}。金属结构优化建议 \code{0.25}（$L_iN_i\approx25$），半导体建议 \code{0.42}（$L_iN_i\approx15$）；真空方向根据原子的周期分布严格检测，生成的 slab 要求真空沿 \code{c} 且 $N_c=1$。无法唯一识别真空方向或手工 mesh 不一致时会停止生成。
+  \item 生成的 slab 默认放在 \code{generated/surface/}，不生成 \code{vasp.lsf}。
+\end{enumerate}
+
+\subsection*{局域表面 registry slip}
+
+该功能属于 slab 后处理，而不是外来吸附结构生成。输入必须具有唯一的 \code{c} 方向真空，并能可靠识别 top/second/third 三层三角密排晶格。带吸附物、明显重构、严重缺陷或非密排表面会停止处理，避免静默生成错误结构。
+
+进入 \code{04 -> 04} 后首先选择 slab POSCAR 来源：默认的 \textbf{Generated surface slabs recursive search} 只列出 \code{generated/surface/<材料表面>/termination\_*/*\_layers/*/POSCAR} 标准 slab 输出，并兼容旧版 \code{surface\_*} 材料族目录；不会把 \code{bulk\_standardized} 中的 primitive/conventional bulk POSCAR 当作 slab。另可选择当前目录、递归搜索 \code{inputs/}，或手工输入任意 POSCAR 文件/目录。该工作流一次只允许选择一个 POSCAR；手工目录会递归列出候选，不会静默采用第一个文件。
+
+区域大小按高对称方向上的原子数定义：\code{triangle size=n} 的空间范围对应边长约含 $n$ 个表面位点；\code{parallelogram size=(n1,n2)} 包含 $n1\times n2$ 个原子；\code{hexagon size=n} 包含 $1+3n(n-1)$ 个原子。\code{center\_atom} 是原 POSCAR 中 1-based 的 top-layer 参考原子编号。
+
+\code{Layer grouping tolerance} 是沿 $a\times b$ 表面法向的同层高度容差，默认 \code{0.35 A}；直接回车接受默认值，也可直接输入新数值。程序根据 second/third layers 自动判断 \code{fcc-like} 或 \code{hcp-like} registry，并从实际 slab 几何得到三条等价 hollow-to-hollow 位移。
+
+对于交互菜单中的 \code{patch + triangle}，v0.1.13 默认使用 \code{c3\_fast}，默认边长为 $n=6$。取向只保留两个不等价选择：\code{up} 对应旧 orientation 1/3/5，\code{down} 对应旧 orientation 2/4/6。程序不再要求用户选择单独的 slip direction；三个相差表面晶格矢量、互为 $120^\circ$ 旋转的位移分支作为一个 direction star 使用。三角形外部严格占据原 registry 理想位点，内部严格占据目标 registry 理想位点，只有两者之间的 active seam 可以增删、重新占位或向真空侧抬高。
+
+严格 C3 指完整周期结构在所选中心可由 $120^\circ$ 旋转映射，而不仅是三角形轮廓看起来近似对称。程序会联合 triangle size、up/down 取向和目标 registry，分别试验 atom、fcc hollow 和 hcp hollow 中心；只有完整壳层恰好包含 $n(n+1)/2$ 个位点、三个方向的行数均为 $n,n-1,\ldots,1$ 时才接受。旧版从简并外壳中截取部分轨道来凑原子数的行为已经删除。若晶胞或中心不兼容，会立即报告各中心的完整壳层计数，不会生成轮廓破损的三角形。
+
+快速 C3 模式中的普通接缝变化按完整三原子轨道增删，但位于 $120^\circ$ 旋转中心的原子本身是合法的单点 C3 轨道。因此总 $\Delta N$ 的可行值间隔始终为 3，却不一定都是 3 的倍数。程序根据 size 和 up/down 取向先计算固定中心组成偏移，再在用户给定的数值上下界内列出真实可行序列；例如某个 n=6 取向可能使用 $-4,-1,+2,+5,+8$，相反取向仍使用 $-6,-3,0,+3,+6$。这里 $\Delta N$ 始终是输出结构相对输入 POSCAR 的真实原子数变化，程序不会为了凑成 $3n$ 而在理想核心中填原子。每个 $\Delta N$ 最多保留 6 个合格构型；超过真实接缝容量的组可以更少或为零。为修复 n=7 某一取向的长断口，普通快速搜索允许在同一单排接缝内联合替换临时过渡轨道和 mixed-support connector；这不触碰两侧理想核心。\code{--include-c3-exchange} 只用于额外扩大高级交换采样。
+
+理想滑移三角形的最外一排仍属于理想目标 registry，不属于活动边界。constrained POSCAR 中三角形内部和完整外周、以及未滑移核心都锁定面内坐标并只允许法向移动；active seam 和其附近下层原子才完全自由。\code{boundary\_regions.xyz} 分别标记 \code{shifted\_triangle\_interior}、\code{shifted\_triangle\_perimeter}、\code{active\_seam} 和 \code{unshifted\_core}，便于直接检查边界变化是否越界。
+
+新增原子严格限制在 shifted/unshifted 原子直接相邻形成的 cross-domain seam。程序只从跨域原子对的 local bridge、混合支撑 local threefold 和沿接缝切向分布的位置构造 C3 轨道；每个新增原子的最近支撑必须同时包含两侧原子。旧版沿径向 $\pm0.45d_{NN}$、$\pm0.90d_{NN}$ 扩展到理想域内部的候选已经删除，因此不会再把额外原子放到未滑移区第一排原子背后的 hollow。
+
+菜单中的 added-atom height mode 可选 \code{planar}、\code{outward} 或 \code{both}。planar 保持 top-layer 平面；outward 包含支撑拟合的轻微 buckling 和较高 bridge-adatom 初猜；both 同时生成两类构型。相同 C3 轨道上的三个原子始终共享元素和法向高度。
+
+普通菜单把 active seam 严格固定为一排。程序先由原 top-layer 最近邻图确定与第一排理想未滑移原子直接相邻的 source orbit，再计算这一排的真实 $\Delta N$ 容量；用户即使输入 $-30\ldots+30$，超容量值也只会列入拒绝报告，绝不会自动加入第二、三排。多排接缝只能通过高级 CLI/Python API 的 \code{--c3-boundary-shell-rows 2|3} 显式请求。快速路径预先缓存固定核心、边界位置池、轨道间距离、支撑关系和冲突矩阵，再用固定宽度、确定性的 beam search 联合搜索占据组合。最终以矢量化 minimum-image 距离检查核心误差、短接触、滑移侧与未滑移侧覆盖、边界配位、第二层支撑和三边指纹。它不调用通用 MILP 多解枚举、3x3 Delaunay seed pool、Hungarian 对称审计、registry-energy 网格或 ASE 预弛豫；top-layer 三角晶格拟合也已改为批量 minimum-image 计算。
+
+parallelogram/hexagon 在菜单中使用受限的确定性快速模板，但不宣称 C3。原有 \code{boundary\_ensemble}、MILP/Delaunay、\code{periodic\_stripe\_pair} 和 soliton-wall 全搜索仍保留在显式 advanced CLI/Python API 中，用于需要研究型广泛采样的情况；不会由普通交互菜单自动触发。
+
+若在 \code{workflow.toml} 配置可信的 ASE calculator factory，04->04 可先采样默认 $7\times7$ registry 能量面，再执行两阶段 FIRE。Stage A 只释放 active wall 和其附近 second/third-layer 原子，两侧核心只能沿法向移动；其结果 \code{boundary\_relax\_constrained} 是默认推荐结构。Stage B \code{full\_release\_validation} 解除核心面内约束，仅用于检查域是否自然保持；核心位移超过 $0.05d_{NN}$ 会标记 \code{core\_distorted}，registry 丢失会标记 \code{domain\_collapsed}。同组成候选按 constrained 能量排序，外部势仍不能代替最终 VASP。
+
+\begin{verbatim}
+[surface_slip.calculator]
+factory = "my_calculators.au:create_calculator"
+kwargs_file = "/cluster/path/au_model.json"
+pre_relax = false
+registry_grid = 7
+fmax = 0.05
+max_steps = 1000
+\end{verbatim}
+
+continuous 模式可生成同基底元素的 $\Delta N$ 增密候选；这些只是几何筛选后的弛豫初猜。不同 $\Delta N$ 的能量必须在给定基底化学势后比较，不能直接比较 VASP 总能。外来吸附元素不在 04 中添加，应进入 \code{05 -> 03 Boundary-aware adsorption}。
+
+结果默认写入 \code{generated/surface\_slip/<参数目录>/candidate\_*}，不再插入由源文件名形成的 \code{POSCAR/} 中间目录。旧版嵌套目录仍可读取。输出包括 POSCAR、CIF、XYZ、可读报告、JSON/CSV 审计信息以及 INCAR/KPOINTS/POTCAR。Selective Dynamics 和可安全映射的逐原子信息会保留；KPOINTS 严格要求真空方向 $N_c=1$。确认提示中的 ``Generate candidate structures and VASP input files only'' 仅写文件，不生成 \code{vasp.lsf}、不执行 \code{bsub}；提交统一通过 08 处理。
+
+命令行示例：
+
+\begin{verbatim}
+surfacekit --root /path/to/work surface local-slip \
+  --poscar POSCAR --domain-topology patch \
+  --shape triangle --center-atom 125 --size 7 \
+  --search-engine c3_fast --c3-center auto \
+  --triangle-orientation up --c3-delta-range -6 18 \
+  --c3-candidates-per-delta 6 \
+  --c3-boundary-shell-rows 1 \
+  --c3-height-mode both --output-layout flat_constrained \
+  --conflict-alpha 0.75 --gap-alpha 1.30
+\end{verbatim}
+
+\subsection*{边界候选的输出与推荐计算顺序}
+
+\begin{itemize}
+  \item C3 快速模式默认采用扁平输出。每个 \code{candidate\_*} 目录本身就是完整 constrained VASP 工作目录，包含 POSCAR/INCAR/KPOINTS/POTCAR/CIF/XYZ/JSON；所有合格候选均写全，不再创建重复的 \code{seed/} 和 \code{boundary\_relax\_constrained/}。
+  \item POSCAR 坐标仍是未经 VASP 弛豫的几何初猜；Selective Dynamics 将滑移与未滑移核心固定在理想面内 registry、允许法向运动，并释放接缝及附近第二、三层。metadata 中明确记录 \code{geometry\_relaxed=false}。
+  \item \code{full\_release\_validation/} 默认不生成。约束弛豫收敛后，可使用 \code{surface local-slip-release --candidate-dir ...} 从 constrained CONTCAR 准备全释放诊断输入，检查核心变形或 domain collapse。
+\end{itemize}
+
+新增边界位置默认同时考虑 planar、最高 $0.30d_{NN}$ 的轻微向外 buckling，以及 $0.30$--$0.75d_{NN}$ 的同元素 bridge-adatom 初猜。程序根据实际支撑原子拟合法向高度，并重新检查三维短接触、跨域支撑和二维周期空洞。抬高原子只用于改善平面投影过短的支撑键，不能消除原本过长的横向裂口。
+
+程序会分别报告原 slab、patch/slip field 与最终候选实际保留的对称性。若 C3 旋转只是把 slip direction 1 映射到 2/3，则记录为 C3-related direction star，不把单个固定方向候选误标为 C3。默认同时保留实际可对称约束的候选和少量非对称候选。
+
+外部 ASE calculator 预弛豫默认关闭；显式启用时，每个 $\Delta N$ 最多处理三个 shortlist 候选。任何几何筛选或外部势结果都不能替代最终 VASP constrained relaxation。04 不创建 \code{vasp.lsf}，作业提交仍统一在 08 完成。
+
+自 v0.1.56 起，旧 04--05 连续应变滑移入口及实现已移除。旧结果目录与历史发布包保留；原 04--06 移为新 04--05，算法与输出路径不变。
+
+04--04 每个新生成结构目录额外输出 \code{top\_view.png}（局部）及 \code{periodic\_top\_view.png}（周期扩展）。橙色为滑移域，蓝色为未滑移域，绿色方块为重构接缝，紫色菱形为新增接缝原子；图示不改变结构、筛选及 VASP 设置。重构接缝不标为空通道。已有结果复用时不自动重写旧目录。
+
+v0.1.57 修复斜晶胞绘图的周期像展开：使用二维真实最短像距离，而非分数坐标逐轴折回；没有对结构施加压缩。04--04 的 C3 搜索结束后可按每条接缝带的实际原子数筛选，输入 \code{all}、\code{0}、\code{0 1 3} 或 \code{0-3}。菜单先显示当前可用值及候选数量；无匹配时重新询问。计数不包含两侧理想域外围原子，包含保留和重构的接缝原子；顶角附近按最近有向边只计一次。筛选仅控制写出，不重新搜索或更改结构。详细说明见 \code{docs/SURFACE\_SLIP\_OUTPUT\_V057.md}。
+
+\subsection*{04--05 同尺度规则双三角形与三条连续空带}
+
+v0.1.55 菜单推荐 \code{flexible\_triangle\_channels}：保留两个完整规则内核，未滑移侧可增加一条有限长度外排，并在两区顶点附近添加完整 C3 三点轨道小簇。三边短排的长度、偏移由 C3 同步生成；仅在实际相向且至少有两对原子的区间要求空带宽度为 $0.9g_0$--$1.1g_0$，切向错位不超过 $0.05d_{\rm NN}$，空带内无原子。默认顶点小簇上限9个、净增加上限9个、试算2000次、排序后输出至多50个；预算用尽时明确标记未搜完。Python/CLI 保留旧默认，新模式需显式指定 \code{--construction-mode flexible\_triangle\_channels}。本例 $n=10$ 的55原子内核与原111表层原子在仅三点轨道编辑下不满足计数同余条件，会提前说明而非绕过限制。完整用法与实测记录见 Markdown 功能说明和 HANDOFF。
+
+保留的 \code{paired\_triangle\_channels} 模式：在短程滑移目标格点上建立完整 $n(n+1)/2$ 原子三角形，在剩余周期区域搜索反向的最大实心三角形。两者共同按 $1-\epsilon$ 缩放，只允许整体平移，不允许逐原子优化、剪切或非均匀压缩。三对边之间保留连续空带，参考宽度 $g_0=2d_{\rm NN}/\sqrt{3}$，默认允许 $0.9g_0$--$1.1g_0$。空带与顶角交汇区不放置顶层原子，按完整 C3 轨道清理，不受旧9原子上限约束；内部和边缘格点保护，不添加原子，也不删除贯穿整个周期表面的完整原子行。第二层以下、晶格和原有属性不变。
+
+两三角形格点及完整结构 C3 残差均须小于 $10^{-6}$ \AA；保持 $0.75d_{\rm NN}$ 顶层短接触下限及第二层三维距离检查。空带为有意留空区域，不套用旧跨带连通和全表面无空洞门槛；域内缺位、多余缺口、带内占据仍拒绝。逐边记录有序一一配对的切向错位、法向波动及矩形误差，不以扭曲规则行列改善配对。旧 \code{boundary\_redistributed} 与 \code{legacy\_rigid} 保留显式入口。
+
+用户333原子输入的合格实例为 $n=8/n=11$（36/66顶层原子）、共同收缩2\%、三条空带均为3.682416 \AA，位于3.054539--3.733325 \AA 范围内；删除9个带内原子后共324原子。配对切向误差约0.029392 \AA，接近正对但不是严格矩形。$n=12$ 需要36+78=114个顶层原子，超过原111个，所以无添加条件下 $n=11$ 最大。实例及周期对照图见 \code{docs/examples/surface06\_v0.1.54/}，用法见 \code{docs/SURFACE\_C3\_TRIANGLE\_CONTRACTION.md}。独立 CLI 为 \code{surface triangle-contraction-slip}；高级参数包括 \code{--outer-edge-atom-count max} 和空带宽度上下界。失败结构不提供可运行 VASP 输入；所有结果只是弛豫初猜，不是稳定相或23-on-22模型。
+
+\section{05 Adsorption Structure Generation}
+
+v0.1.68：fcc/hcp hollow 以实际顶层和次表层几何判定，不能沿用滑移前的标签。
+不明确的畸变位点保留通用 hollow。保留来源设置时，原基底逐原子继承 T/F，
+新增吸附原子全部自由。来源没有 Selective Dynamics 时保持全自由的等价含义。
+04 参考 slab 生成的新结构也保留未改动原子的标记，移动、替换或新增原子设为
+T T T，不再额外生成 F F T 核心限制。原文件已有的混合标记仅在原子未改动时继承。
+
+该模块用于在 surface slab 上生成吸附或层间嵌入结构。生成结构时会写出
+\code{POSCAR/INCAR/KPOINTS/POTCAR}，但不生成 \code{vasp.lsf}。
+
+\subsection*{已实现功能}
+
+\begin{itemize}
+  \item \textbf{01 Generate single-atom adsorption structures}：统一生成单原子表面吸附、表面/次表面替换以及第一层与第二层之间的单原子嵌入结构。可输入 \code{1}、\code{1 2}、\code{1 2 3} 或 \code{all} 选择一种或多种操作。普通菜单中层间嵌入固定为 \code{top\_second + void\_far}，仅嵌入一个原子，最多输出 3 个结构。
+  \item \textbf{02 Collective adsorption on equivalent slab sites}：在规则二维周期表面的 top、bridge、fcc hollow 或 hcp hollow 位点分别生成多覆盖度吸附结构。支持严格的 $2\times2$（0.25 ML）、$\sqrt{3}\times\sqrt{3}$-R30（1/3 ML）、自定义 $m\times n$ 模板，以及小数、分数、百分数和范围扫描。程序先恢复表面 $1\times1$ 原胞；严格可公度时使用完整周期模板，不可公度时按最近整数原子数生成最多 6 个周期最大间距初猜，并在报告中明确标注近似覆盖度和对称性状态。不同高对称位点不会混合在同一结构中。
+  \item \textbf{03 Boundary-aware adsorption on registry-slip slab}：从审计 registry-slip POSCAR 识别 shifted、unshifted 和 boundary 区域，生成保持严格 C3 的分区域吸附候选。v0.1.58 支持来源编号列表、范围及 all，Manual 可选父目录。新增独立整体协同模式：空带四支撑（每侧两个，沿边用二跳一），两侧 hollow 锚定完整单相位 $\sqrt{3}$ 域内吸附，最后枚举顶角所有包含极大的合法轨道组合。原分区域模式仍为默认。共同设置逐来源处理，不改 slab；无解来源记录并跳过。超过100输出须确认，确认后全部写出，每个结构附顶视PNG。说明见 \code{docs/BOUNDARY\_COORDINATED\_ADSORPTION\_V058.md}。
+\end{itemize}
+
+\subsection*{待开发功能}
+
+\begin{itemize}
+  \item \textbf{05 More adsorption cases}：\todo
+  \item \textbf{06 Summarize generated adsorption structures}：\todo
+  \item \textbf{07 List adsorption workflow records}：\todo
+\end{itemize}
+
+\subsection*{典型操作}
+
+\begin{enumerate}
+  \item 进入 \code{05 -> 01}，选择结构来源：优化 bulk POSCAR、手动 bulk POSCAR 或已有 surface slab POSCAR。已有 slab 支持从标准 \code{generated/surface}、当前目录树、\code{inputs} 目录树或手工路径中严格单选。
+  \item 已有 slab 的输出不再包含无意义的 \code{POSCAR/} 中间目录。每个
+  \code{材料表面层数/超胞} 根目录下，\code{clean\_slab/} 保存未吸附参考体系的完整
+  VASP 输入；\code{single\_atom\_*}、\code{two\_atoms\_*} 和
+  \code{interlayer\_embedding\_*} 与它并列，便于直接区分和批量提交。
+  \item Existing slab 来源可选择保留原 POSCAR 的逐原子 Selective Dynamics（推荐），或重新按固定底部层数生成；supercell 中的周期复制原子继承来源标记，新增吸附原子为自由原子。来源没有 Selective Dynamics 时，保留模式不会人为添加。
+  \item 选择引入元素后，\code{05 -> 01} 可一次选择吸附、替位和 top--second 层间嵌入中的一种或多种。只有包含表面吸附时才询问吸附高度；吸附高度可使用推荐的 \code{radius\_scan}、手工高度或参考 POSCAR 键长。\code{radius\_scan} 复用支撑原子键长拟合，默认生成 ASE 共价半径和的 1.00 倍初猜，也可显式扫描 0.95/1.00/1.05 三种高度。
+  \item 对表面吸附，程序默认按 z 方向上表面生成吸附原子，即吸附原子的 z 坐标高于 slab 上表面。
+  \item top--second 层间嵌入使用第一层与第二层之间远离周围原子的 \code{void\_far} 空隙；新增原子必须位于这两层之间。更深层或多原子嵌入仅保留在底层 Python API 中，不在普通菜单提供。
+  \item 进入 \code{05 -> 03} 可选择 \code{generated/surface\_slip} 候选。普通模式始终读取候选目录中经过审计的 POSCAR，不自动替换为 CONTCAR，也不移动任何 slab 原子；\code{auto\_relaxed} 仅作为高级兼容策略。
+  \item 菜单先用数字多选 shifted interior、unshifted interior 和 boundary corridor；未选区域等价于关闭。shifted/unshifted 再分别用数字选择 \code{top/bridge/fcc\_hollow/hcp\_hollow} 和吸附图案。同名 \code{fcc\_hollow} 表示相同局部堆垛类别，但两个 registry 的实际笛卡尔坐标通常不同。
+  \item 图案支持 \code{single/one\_c3\_orbit/c3\_orbit\_subset/2x2/sqrt3xsqrt3\_R30} 并要求精确原子数。\code{c3\_orbit\_subset} 只保证 C3，\textbf{不是} 2x2 或 sqrt3 模板；2x2/sqrt3 则要求所有已占据原子属于同一个理想模板相位。
+  \item 对有限域中的 2x2/sqrt3 精确计数，程序允许部分兼容模板位点为空，但只能按完整 C3 轨道占据。相同相位中所有满足精确计数、严格 C3 和距离筛选的不同空位组合都会输出，不再只保留评分最佳的一个。
+  \item 原模板不可行时，菜单报告各相位的可行计数并允许修改数量或位点/模板；不会再把纯 \code{c3\_orbit\_subset} 默认推荐成 2x2/sqrt3 的替代结果，也不会静默改变位点、图案、区域或数量。
+  \item 域内位点可以由同一理想域的内部和受保护外围原子共同支撑，但必须处于接缝内侧；mixed-support、active seam、外围 top 和沿接缝 bridge 仍排除。边界直接输入吸附原子总数且必须为 3 的倍数；输入 3 表示一个三点 C3 轨道。
+  \item 若完整组合数超过 100，菜单先显示相位、轨道、最终目录数和预计磁盘占用，并要求二次确认；确认后全部写出而不截断。CLI 需要显式加入 \code{--allow-large-output}。
+  \item 边界候选由跨域 local bridge、mixed-support local threefold、local top 和 connector 组成，默认同时生成局部支撑平面内的 \code{planar} 与真空侧 \code{outward} 高度族。
+  \item 初始键长优先使用 \code{reference\_bond}；无参考时 \code{radius\_scan} 默认只写 ASE 共价半径和的 1.00 倍推荐高度。只有显式选择高级 \code{height sampling=scan} 或 CLI \code{--height-sampling scan} 才写 0.95/1.00/1.05 三个高度变体；它们是同一横向构型的不同初猜，不是三个独立吸附位点。
+  \item 严格 C3 输出会审计原子、元素、高度、区域标签和 Selective Dynamics，写入 \code{ISYM=2}；单侧吸附同时写入偶极修正。KPOINTS 的真实 $c$ 真空方向保持 $N_c=1$。
+  \item 05 同样只生成 POSCAR/INCAR/KPOINTS/POTCAR 和审计文件，不提交作业。外来原子是否稳定边界必须通过 08 提交弛豫，并结合吸附物参考态或化学势比较。
+\end{enumerate}
+
+命令行示例：
+
+\begin{verbatim}
+surfacekit --root /path/to/work adsorption boundary-aware \
+  --source generated/surface_slip/.../candidate_001_dn+0 \
+  --adsorbate-element H \
+  --shifted-site fcc_hollow --shifted-coverage 2x2 --shifted-target-count 9 \
+  --unshifted-site hcp_hollow --unshifted-coverage sqrt3xsqrt3_R30 \
+  --unshifted-target-count 6 --boundary-adsorbate-count 3 \
+  --boundary-height-mode both \
+  --template-subset-policy all --allow-large-output \
+  --bond-length-mode radius_scan --height-sampling recommended
+\end{verbatim}
+
+\section{06 Surface Symmetry / Wallpaper Group}
+
+该模块同时支持两种互补的分析基准。\code{atomic\_primitive} 识别表面
+motif 的最小平移周期和实际原子群；\code{input\_cell\_metric} 保持输入
+POSCAR 的 $a/b$ 为二维周期胞，仅按晶格度规列出可用于新增装饰层的群。
+后一模式不会因为原 slab 的原子 motif 不满足所选群而禁止生成装饰，也不会
+把装饰层对称性误报成整个 slab 的对称性。
+
+\subsection*{已实现功能}
+
+\begin{itemize}
+  \item \textbf{01 Analyze}：分别报告 metric 允许群、substrate 原子确认群、内部平移重数和推荐群。
+  \item \textbf{02 ASU}：输出 ASU JSON/CSV、PNG/SVG、等价变体和对称元素；不会截断 slab。
+  \item \textbf{03 Seeds / structures}：提供完整标准 top/bridge/fcc/hcp、按间距采样后吸附到最近标准物理位点、以及与输入 $a/b$ 同向且不依赖衬底横向原子分布的规则格点。先显示经元素高度与距离检查的编号 catalog，再选择总 ASU 独立轨道数 $K$、逐元素独立轨道数（支持精确值、\code{MIN..MAX} 和 \code{all}），或最终吸附原子数 $N$。$K$ 是独立代表位点数，最终原子数是各完整 wallpaper 轨道重数之和。限量模式要求输入输出上限；全量模式使用磁盘索引流式查重，避免组合列表耗尽内存。
+  \item \textbf{04/05}：汇总结果并查询 \code{surface\_symmetry.*} 任务记录。
+\end{itemize}
+
+标准物理位点由恢复出的理想 $1\times1$ 表面点阵构造，弛豫 slab 仅参与键长和
+安全距离检查。普通菜单始终保持用户请求的 wallpaper group；程序可联合选择真实
+对称原点和 metric-compatible orientation，但不会降为 p1 或其他子群。每个 catalog
+条目必须是请求群 ASU 内的唯一代表，并且其完整轨道全部落在标准物理位点。top 和
+bridge 保持各自位点族；对会互换 fcc/hcp 的操作，轨道明确标为 mixed hollow 并记录
+每个像的实际堆垛类型。稀疏 snap 模式只减少标准位点轨道数量，最终坐标仍严格落在
+标准位点。基矢规则格点是添加吸附原子的自由格点，不替换或移动衬底；它保持输入胞
+夹角，实际最短距离不小于请求值，并验证整数格点在请求群下闭合。
+横向间距可使用多元素共价半径最大安全值、手工值或参考 POSCAR 最近邻距离。
+结构生成默认使用与 05→01 一致的共价半径键长拟合，也可选择手工高度或参考
+POSCAR 键长。自由规则格点是一般装饰坐标，每个像使用最近顶层原子作为支撑；
+标准物理模式则严格保持同一位点族。一个完整轨道的所有像共享同一拟合高度。
+每个 seed--元素的高度只计算一次，再缓存单轨道和轨道间距离冲突。候选在构造完整 slab 前使用
+最表面一层 motif 与吸附层的紧凑 bitset 占据指纹完成真实内部平移、旋转、镜像和滑移等价去重。限量模式
+只维护用户请求数量的候选且不创建 SQLite，全量模式才使用磁盘索引，因此不再因反复匹配
+数百原子 slab 而长时间停顿，也不会触发 Selective Dynamics 属性警告。
+
+输入胞模式可选择 POSCAR 原点、胞中心、表面原子或手工 fractional 原点，
+也可选择 metric-compatible basis orientation，但不会旋转输入基矢。例如含
+111 个最小表面原胞的六角大胞，其 p6 ASU 是输入胞面积的 $1/6$，而不是
+$1/666$。结构生成复用 Adsorption 的高度、距离、Selective Dynamics 和 VASP
+打包逻辑，不生成 LSF、不提交作业。详见
+\code{docs/SURFACE\_SYMMETRY\_INPUT\_CELL\_WORKFLOW.md}。
+
+\section{07 Cluster Workflow}
+
+该模块用于生成 cluster 结构。新生成结果默认放在 \code{generated/cluster/}。
+
+\subsection*{已实现功能}
+
+\begin{itemize}
+  \item \textbf{01 Generate cluster structures}：生成 cluster POSCAR 和 VASP 输入文件；KPOINTS 使用 Gamma-only。
+  \item \textbf{02 Summarize generated cluster outputs}：统计已生成 cluster 输出。
+  \item \textbf{03 List cluster workflow records}：查看 cluster workflow 记录。
+\end{itemize}
+
+\subsection*{操作提示}
+
+\begin{itemize}
+  \item 参考 bulk POSCAR 可从优化 bulk 库、MP/material library 或手动文件/目录中选择。
+  \item Cluster 生成阶段不生成 \code{vasp.lsf}，提交仍交给 \code{08}。
+\end{itemize}
+
+\section{08 VASP Job Management}
+
+该模块是统一的 VASP 作业脚本生成、提交、查询和维护入口。Bulk、Surface、Adsorption 和 Cluster
+生成阶段通常只准备 \code{POSCAR/INCAR/KPOINTS/POTCAR}，作业队列和 \code{vasp.lsf} 在这里处理。
+
+\subsection*{已实现功能}
+
+\begin{itemize}
+  \item \textbf{01 Query LSF queues and recommend queue}：调用 \code{bqueues/bhosts}，不询问节点数，显示 mem 队列、ready hosts 和 free slots 的容量快照并给出通用推荐。
+  \item \textbf{02 Prepare / edit vasp.lsf template}：生成或编辑 \code{vasp.lsf}。
+  \item \textbf{03 Submit one VASP workdir}：从当前目录或指定目录递归查找完整 VASP workdir，单选后提交；每次可选择队列和节点数，并可把节点数保存为项目默认值。
+  \item \textbf{04 Submit VASP jobs under selected directory}：按 generated 下的计算类别和体系分组批量提交；同一批作业统一使用本次选择的节点数。
+  \item \textbf{05 Analyze running VASP jobs}：调用 \code{busers USER} 和 \code{bjobs -u USER} 查看运行情况。
+  \item \textbf{06 Find failed VASP jobs}：扫描失败或未收敛 VASP 目录。
+  \item \textbf{07 Resubmit failed jobs from CONTCAR}：对存在有效 CONTCAR 的失败目录续算。
+  \item \textbf{08 Kill LSF jobs by job id or range}：按 job id 或范围 kill 作业。
+  \item \textbf{09 Kill all running jobs for user}：查询并确认后 kill 指定用户全部作业。
+\end{itemize}
+
+\subsection*{提交前检查}
+
+提交前程序会检查目录中是否有完整的：
+
+\begin{Verbatim}[fontsize=\small]
+POSCAR  POTCAR  INCAR  KPOINTS
+\end{Verbatim}
+
+如果目录已有收敛完成的 \code{OUTCAR}，默认不会重复提交；若 \code{OUTCAR} 存在但未确认收敛，推荐使用失败续算功能。
+
+默认节点数由 \code{workflow.toml} 中的 \code{scheduler.default\_nodes} 控制，初始值为 1。提交时输入的节点数只接受正整数；若与当前默认值不同，程序会询问是否保存为新的项目默认值，默认不保存。资源预览会同时显示 queue、node count、cores/node、total cores 和 ptile。
+
+在 \code{08 -> 03} 中若选择不刷新已有 \code{vasp.lsf}，程序会解析 \code{\#BSUB -q}、\code{\#BSUB -n} 和 \code{span[ptile=...]} 并显示脚本实际资源。若脚本资源与本次选择不一致或无法可靠解析，必须再次明确确认后才会按旧脚本提交；若脚本不存在则停止提交。提交记录同时保存请求资源和脚本实际资源，避免将本次输入误认为已经写入旧脚本。
+
+\section{09 Result Analysis}
+
+\subsection*{已实现功能}
+
+\begin{itemize}
+  \item \textbf{01 Summarize OUTCAR energies}：递归汇总 OUTCAR 能量，写出 CSV 和 JSON；保留实际功能。
+  \item \textbf{05 Analyze adsorption and surface energies}：先输入衬底元素及吸附元素，递归选取 opt\_bulk 参考、clean slab 和吸附/缺陷结果，核对 ENCUT。当前引导菜单支持两元素体系的 bulk-rich、化合物平衡 poor 和一维 rich--poor 扫描，输出 CSV、JSON、PNG、PDF。未收敛结果默认排除；ENCUT 不一致必须明确接受。二元 $A_xB_y$ 的吸附元素 B 范围为 $\Delta\mu_B\in[\Delta H_f/y,0]$；A 化学势随 B 联动。旧通用 Python API 及二维功能不变。详细使用说明见 \code{docs/BINARY\_SURFACE\_ENERGIES\_V064.md}。
+\end{itemize}
+
+\subsection*{待开发功能}
+
+带电缺陷、自动气体温压修正、振动自由能和构型熵不在本模块中自动计算。温度、压力、ZPE 或实验校正应由用户换算为 reservoir 的 $\Delta\mu$ 输入。上下表面不等价且没有可抵消参考时，只报告 slab 平均表面过剩能与相对变化，不虚构单个表面的绝对表面能。
+
+v0.1.62 移除未实现的 02、03、04、06、09 菜单项，以及与 01 重复的 08 导出入口。
+保留原编号 01、05、07；07 Compare structures 仍为原有待开发入口，本次未调整。
+bulk EOS 使用 \code{03 Bulk Workflow} 中的 03；吸附与表面能及相关绘图使用 09--05。
+
+\section{旧脚本兼容说明}
+
+v0.1.62 从主菜单移除 10 Legacy Tools。表面对称性和 Cluster 仍依赖部分旧脚本，
+因此保留脚本、资源定位和兼容代码，不删除这些运行依赖。CLI inventory 保持可用。
+
+\section{常见问题}
+
+\subsection*{为什么运行命令还是 surfacekit？}
+
+v0.1.59 在 05--03 整体协同吸附中保留原全局单相位候选，另增加 C3 关联的局部 $\sqrt{3}$ 相位候选族。新族不共享基底支撑原子，允许相位交界处有经审计的空位，不宣称是全域单相位覆盖。所有 case 补齐 \code{top\_view.png} 与 \code{periodic\_top\_view.png}。详见 \code{docs/BOUNDARY\_LOCAL\_PHASE\_ADSORPTION\_V059.md}。
+
+当前版本已经以 SiMatKit v0.1.59 作为展示名称，但为了保持兼容，运行命令仍保留为 \code{surfacekit}。
+已有脚本和项目不需要修改。
+
+\subsection*{为什么生成结构时不生成 vasp.lsf？}
+
+多数结构生成模块只负责准备结构和基础 VASP 输入文件。队列、节点数和提交脚本统一放在
+\code{08 VASP Job Management} 中处理，这样更适合不同计算类型共用同一套提交逻辑。
+
+\subsection*{KPOINTS 默认值在哪里改？}
+
+默认 KPOINTS 参数在 \code{workflow.toml} 的 VASP profiles 中管理，也可通过
+\code{01 -> 05 View / edit VASP input profiles} 修改。菜单中临时输入的 \code{kspacing}
+只作为本次运行的一次性覆盖。SurfaceKit 使用包含 $2\pi$ 的物理 reciprocal lattice vector，
+并按 $N_i=\lceil|\mathbf b_i|/\mathrm{kspacing}\rceil$ 向上取整；不会再对输入的
+\code{kspacing} 额外乘 $2\pi$。默认 \code{0.25 A\string^-1} 采用较保守的金属结构优化标准，
+半导体可改用 \code{0.42 A\string^-1}。非正交晶格按真实 reciprocal vector 长度计算，
+surface/adsorption 的真空方向仍固定为 1。
+
+\subsection*{Surface slab 应该从哪个 POSCAR 生成？}
+
+推荐使用优化后的 bulk POSCAR。典型流程是先运行 \code{03 Bulk Workflow} 完成 bulk 晶格优化，
+再通过 \code{03 -> 05} 导出到 \code{inputs/bulk/opt\_*}，最后在 \code{04 -> 02} 中选择该 POSCAR 生成 slab。
+
+\section{06--04 ASU 自由网格与参考片段吸附（v0.1.41）}
+
+新菜单 \code{06 -> 04} 固定使用 \code{input\_cell\_metric} 和
+\code{lattice\_aligned\_grid}。横向网格仅由输入晶胞、壁纸群、对称原点、
+取向和网格距离决定；衬底原子坐标仅用于吸附高度、成键距离和碰撞检查，
+不会被替换或移动。原汇总和记录菜单顺延为 05 和 06。
+
+装饰单元可以是单原子、从元素或化合物体相 POSCAR 中切取的连通刚性片段，
+或二者的组合。片段通过周期成键图切取并跨边界展开，内部距离和角度保持
+不变；壁纸群操作作用于片段内的每一个原子。特殊位置不兼容、原子碰撞、
+元素对距离或严格连通性不合格时将明确拒绝。
+
+计数输入支持单值、逗号列表、闭区间、带步长区间和 \code{all}，例如
+\code{9}、\code{3,6,9}、\code{3..12} 和 \code{3..12:3}。可以约束 ASU
+装饰轨道总数、每种装饰单元数、完整输入胞总吸附原子数及每种元素的最终
+原子数。详细参数和 CLI 示例见
+\code{docs/ASU\_FREE\_GRID\_FRAGMENT\_ADSORPTION.md}。
+
+\section{04--05 规整三角形与双侧边缘配对（v0.1.46）}
+
+默认的 C3 三角滑移工作流先从源表层晶格建立三条完整的三角形边缘行，再识别各边外侧的相邻原子行。内侧每边有 $n$ 个原子；外侧相邻行有 $n+1$ 个原子，其中 $n$ 个逐点配对，剩余一个属于顶点延续位点。两侧原子只作顶层面内位移，第二层及以下和晶格保持不变。
+
+程序联合优化两侧收缩和边缘配对。正式候选必须同时通过 C3、完整整数行、直边、均匀行内间距、逐点正对、无碰撞的均匀开放走廊以及域内成键和空洞审计。跨越开放走廊的两侧原子不要求成键，但域内长键不能借此豁免。若不能得到严格合格结构，将说明失败的边和数值；安全的未合格结构仅列为 provisional，不自动生成正式 VASP 输入。
+
+保留原子数优先。必要时在三个 C3 对应的顶点邻域删除完整三原子轨道，或在真实顶点间隙中补入完整三原子轨道；边中段不增删。内侧顶点删减形成的结果标为对称截角三角形，不标为完整的原始 $n$ 行三角形。旧式离散界面重建仍须显式选择 legacy 模式。
+
+\section{05-04 压缩三角形表面的边界吸附（v0.1.60）}
+新增入口 \texttt{Boundary-aware adsorption on compressed triangles}。
+默认从 \texttt{generated/surface\_triangle\_contraction} 递归发现通过验证的候选；
+可手工选择候选目录、审计 JSON 或上级目录，支持编号、多选、范围和 all。
+元素之后选择原有的分区域吸附或整体协同吸附，共享一次设置并分别处理各来源。
+程序按两个压缩域各自的实际局部点阵构造 $\sqrt{3}\times\sqrt{3}$ 相位，
+从实际空带边缘构造四支撑位点；不移动 slab，不缩放周期胞，不改动固定标记。
+输出到 \texttt{generated/adsorption/compressed\_boundary}，每个构型含完整 VASP 输入、
+审计文件、\texttt{top\_view.png} 和 \texttt{periodic\_top\_view.png}。
+无解来源记录原因并继续处理其他来源，不放宽几何/C3 标准，不自动提交。
+详细说明见 \texttt{docs/COMPRESSED\_BOUNDARY\_ADSORPTION\_V060.md}。
+\subsection{输出前按原子数和边缘吸附位置筛选（v0.1.61）}
+搜索完成后先显示实际可用的吸附原子数及候选数，支持单值、多值、范围或 all。
+然后选择全部位置（默认）、所有边缘 hollow 不共享空带吸附物支撑、或所有边缘 hollow
+共享空带吸附物支撑。同一结构混合两种位置或没有相关吸附位时，仅在 all 中保留。
+支撑由实际几何编号判断，不代表已证明化学成键。筛选不改变任何原子，不重新搜索，
+写出数量和大批量确认均使用筛选后的结果；原始候选编号与筛选条件写入 JSON。
+\section{03-05 优化 bulk 计算归档（v0.1.63）}
+本地 inputs/bulk 导出保持不变，同时将最低能量的已收敛实际计算目录完整复制到
+用户主目录下的 \texttt{surfacekit\_data/opt\_bulk}。
+按化学式、空间群编号和晶胞类型建立材料目录，其下按实际 ENCUT 创建计算目录。
+优先读取 OUTCAR 的 ENCUT，缺失时读取 INCAR；两张 energy\_vs\_volume 图片
+放在材料目录。已有计算不覆盖，使用 run2 等后缀。拟合预测 POSCAR 不冒充实际计算结果。
+详情见 \texttt{docs/BULK\_OPTIMIZED\_ARCHIVE\_V063.md}。
+\end{document}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SurfaceKit · 编辑结构</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.9em' font-size='58'%3E⚛%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="editor.css"><link rel="stylesheet" href="zone-labels.css"><link rel="stylesheet" href="research-layout.css"></head>
+<body>
+<header class="top"><a class="brand" href="editor.html"><span class="brandmark">⚛</span><span>Surface<b>KIT</b><small>表面结构编辑工作台</small></span></a><nav><span id="connection" class="connection">正在连接本机 ASE…</span><button id="help-btn" class="text-button">使用说明</button><button id="close-draft">关闭草稿</button><button id="save-project" hidden>保存工程</button><button id="export-btn" class="primary">↓ 导出 POSCAR</button></nav></header>
+<main class="layout">
+<aside class="controls">
+ <div class="intro"><span class="eyebrow">WEAS × ASE / LOCAL WORKSPACE</span><h1>编辑表面，<br>保留原始结构<span>。</span></h1><p>选择、替换、钝化，每一步都可撤销。</p></div>
+ <section class="file-section"><label class="upload" tabindex="0"><span>＋</span><b>导入 POSCAR / CONTCAR</b><small>或载入已保存的工程 JSON</small><input id="file" type="file" hidden></label><div class="sample-row"><select id="sample-kind" aria-label="示例类型"><option value="cu111">Cu(111) 表面</option><option value="si111">Si(111) 表面</option></select><select id="sample-size" aria-label="示例尺寸"><option>3</option><option selected>4</option><option>6</option><option>10</option></select><button id="load-sample">载入</button></div><div class="file-meta"><span id="file-name">ASE 示例</span><b id="coord-mode">Direct</b></div></section>
+ <nav class="control-tabs" aria-label="操作分类"><button data-tab="selection" class="active">选择</button><button data-tab="edit">编辑</button><button data-tab="passivation">钝化</button><button data-tab="display">显示</button></nav>
+ <div class="tab-panel" id="panel-selection">
+  <section><div class="section-title"><span>01</span><h2>选择原子</h2><b class="count-badge" id="selected-count">0</b></div><p class="hint">单击选中；Ctrl 单击增减；框选支持 Shift 追加。周期镜像与原始原子共用同一 ID。</p><label class="check"><input id="box-select" type="checkbox">开启视图框选</label><div class="button-grid"><button id="select-all">全选</button><button id="select-invert">反选</button><button id="select-clear">清空</button><button id="select-element">按元素</button></div><label class="field">选择元素<select id="selection-element"></select></label><label class="field">按原子编号选择<input id="indices" placeholder="例如 1, 3, 8-12"></label><button id="select-indices" class="wide">应用编号选择</button></section>
+  <section><div class="section-title"><span>02</span><h2>表面层选择</h2></div><label class="field inline">层厚度容差 / Å<input id="layer-tol" type="number" value="0.35" min="0.01" max="10" step="0.05"></label><div class="button-grid"><button id="select-top">上表面</button><button id="select-bottom">下表面</button></div><button id="select-both" class="wide">同时选择上下表面</button><p class="hint">层高沿 a×b 的法向投影计算，支持倾斜晶胞；只改变选择，不改变坐标。</p></section>
+  <section><div class="section-title"><span>03</span><h2>选择详情</h2></div><div id="selection-details" class="detail-box">尚未选择原子</div><button id="go-edit" class="primary wide">编辑选中原子 →</button></section>
+ </div>
+ <div class="tab-panel" id="panel-edit" hidden>
+  <section><div class="section-title"><span>01</span><h2>替换 / 删除</h2><span class="selection-hint">作用于选中项</span></div><label class="field">目标元素<input id="replace-element" value="Ni" list="elements" maxlength="2"></label><label class="field">目标 POSCAR 分组<select id="replace-group"><option value="">自动选择 / 新建元素组</option></select></label><div class="button-grid"><button id="replace-btn" class="primary">替换元素</button><button id="delete-btn" class="danger">删除原子</button></div><p class="hint">替换仅改变元素分组，不移动坐标。导出时按 POSCAR 元素组归类；保留未修改坐标行原文。</p></section>
+  <section>
+   <div class="section-title"><span>02</span><h2>添加原子</h2></div>
+   <div class="two">
+    <label class="field">元素<input id="add-element" value="H" list="elements" maxlength="2"></label>
+    <label class="field">放置方式<select id="add-mode">
+     <option value="cartesian">Cartesian / Å</option><option value="direct">Direct / 分数</option>
+     <option value="relative">相对选中原子 / Å</option>
+     <option value="above">相对上表面 / Å</option><option value="below">相对下表面 / Å</option>
+     <option value="surface-top">表面顶位 · 共价半径</option>
+    </select></label>
+   </div>
+   <label class="field inline" id="add-reference-row" hidden>表面基准<select id="add-reference"></select></label>
+   <p id="add-note" class="placement-note"></p>
+   <div id="add-vector" class="vector"><label><span>X / Å</span><input id="add-x" type="number" value="0" step="0.1"></label><label><span>Y / Å</span><input id="add-y" type="number" value="0" step="0.1"></label><label><span>Z / Å</span><input id="add-z" type="number" value="15" step="0.1"></label></div>
+   <div id="add-top" hidden>
+    <p class="hint">选中一个表面原子作为支撑点。未选中时，从最上层取靠近胞中心的原子。沿表面法向使用 ASE 共价半径和作为初始距离。</p>
+    <button id="add-estimate" class="wide">查看初始坐标</button>
+    <output id="add-estimate-result" class="hint" aria-live="polite"></output>
+   </div>
+   <label class="field inline">最小允许间距 / Å<input id="add-min" type="number" value="0.6" min="0.1" max="5" step="0.05"></label>
+   <label class="check axes-toggle"><input type="checkbox" id="add-axes" checked>显示原点 XYZ 轴</label>
+   <output id="add-preview" aria-live="polite" hidden></output>
+   <button id="add-btn" class="wide primary" disabled>确认添加原子</button>
+  </section>
+  <section>
+   <div class="section-title"><span>03</span><h2>平移 / 精确坐标</h2></div>
+   <label class="field">数值方式<select id="move-mode">
+    <option value="cartesian">Cartesian / Å</option><option value="direct">Direct / 分数</option><option value="percent">晶格矢量 / %</option>
+   </select></label>
+   <label class="field inline"><span id="move-step-label">单步位移 / Å</span><input id="move-step" type="number" value="0.10" min="0.000001" step="any"></label>
+   <div class="move-pad" role="group" aria-label="沿坐标轴平移">
+    <button type="button" data-move="0,-1">左 −X</button><button type="button" data-move="0,1">右 +X</button>
+    <button type="button" data-move="1,-1">后 −Y</button><button type="button" data-move="1,1">前 +Y</button>
+    <button type="button" data-move="2,-1">下 −Z</button><button type="button" data-move="2,1">上 +Z</button>
+   </div>
+   <p class="hint">方向随选定的坐标系。也可直接输入三轴位移；设置绝对坐标时请选择一个原子。</p>
+   <div class="vector"><label><span data-move-axis> X / ΔX</span><input id="move-x" type="number" value="0" step="any"></label><label><span data-move-axis>Y / ΔY</span><input id="move-y" type="number" value="0" step="any"></label><label><span data-move-axis>Z / ΔZ</span><input id="move-z" type="number" value="0.1" step="any"></label></div>
+   <div class="button-grid"><button id="translate-btn">平移选中项</button><button id="position-btn">设置单原子坐标</button></div>
+  </section>
+  <section><div class="section-title"><span>04</span><h2>旋转选中组</h2></div><div class="two"><label class="field">轴<select id="rotate-axis"><option value="0,0,1">Z</option><option value="1,0,0">X</option><option value="0,1,0">Y</option></select></label><label class="field">角度 / °<input id="rotate-angle" type="number" value="15" step="1"></label></div><button id="rotate-btn" class="wide">绕所选原子几何中心旋转</button></section>
+  <section><div class="section-title"><span>05</span><h2>计算固定标记</h2></div><div class="flag-row"><label><input id="free-x" type="checkbox" checked>a 可动</label><label><input id="free-y" type="checkbox" checked>b 可动</label><label><input id="free-z" type="checkbox" checked>c 可动</label></div><button id="flags-btn" class="wide">应用 Selective dynamics 标记</button><p id="flags-help" class="hint">仅修改已有 T/F 字段，方向对应晶格 a/b/c。固定标记用于后续计算，不锁定本页手动编辑。</p></section>
+ </div>
+ <div class="tab-panel" id="panel-passivation" hidden>
+  <section><div class="section-title"><span>01</span><h2>表面终止 / 钝化预览</h2></div><label class="field">作用范围<select id="pass-source"><option value="selection">当前选中原子</option><option value="top">上表面</option><option value="bottom">下表面</option><option value="both">上下表面</option></select></label><div class="two"><label class="field">终止物种<select id="pass-species"><option>H</option><option>O</option><option>OH</option><option>F</option><option>Cl</option></select></label><label class="field">覆盖率 / %<input id="coverage" type="number" min="1" max="100" value="100"></label></div><label class="field">放置方向<select id="pass-direction"><option value="outward">沿表面外法向</option><option value="tetrahedral">四面体缺键方向（Si / Ge / C）</option><option value="custom">自定义 Cartesian 方向</option></select></label><div class="vector" id="pass-vector" hidden><label>X<input id="pass-x" type="number" value="0" step="0.1"></label><label>Y<input id="pass-y" type="number" value="0" step="0.1"></label><label>Z<input id="pass-z" type="number" value="1" step="0.1"></label></div><div class="two"><label class="field">锚点键长 / Å<input id="pass-length" type="number" min="0.3" max="6" value="1.5" step="0.01"></label><label class="field">最小间距 / Å<input id="pass-min" type="number" min="0.1" max="5" value="0.65" step="0.05"></label></div><button id="pass-preview-btn" class="primary wide">生成候选原子</button><div id="preview-info" class="preview-info">候选原子以绿色显示，应用前不修改结构。</div><div class="button-grid"><button id="pass-apply" disabled>应用到结构</button><button id="pass-cancel">取消预览</button></div><p class="hint">OH 的 O 放在锚点键长处，H 沿同方向再延伸 0.98 Å。四面体模式仅处理恰有三个近邻、几何符合四面体的 Si/Ge/C 位点，其余位点说明跳过原因。</p></section>
+  <section class="method-note"><h3>这是初始几何模型</h3><p>添加 H / O / OH 等终止物，不等同于已验证化学稳定性。后续应使用合适的方法弛豫；本页不进行能量最小化，也不自动生成假氢赝势。</p></section>
+ </div>
+ <div class="tab-panel" id="panel-display" hidden>
+  <section><div class="section-title"><span>01</span><h2>WEAS 画面</h2></div><label class="field">原子球大小 <output id="atom-scale-out">0.48</output><input id="atom-scale" type="range" min="0.15" max="1" step="0.01" value="0.48"></label><label class="field">键棒半径 / Å <output id="bond-width-out">0.10</output><input id="bond-width" type="range" min="0.03" max="0.25" step="0.01" value="0.10"></label><div class="two"><label class="field">材质<select id="material"><option value="Standard">Standard</option><option value="Phong">柔和高光 Phong</option></select></label><label class="field">背景<select id="background"><option value="#f5f7f8">浅灰</option><option value="#ffffff">纯白</option><option value="#182631">深色</option></select></label></div><label class="check"><input id="show-cell" type="checkbox" checked>显示晶胞边框</label><label class="check"><input id="show-axes" type="checkbox" checked>显示原点 XYZ 轴</label><label class="check"><input id="show-changes" type="checkbox">按编辑状态着色</label></section>
+  <section><h2>几何连键</h2><button id="bond-settings" class="wide">打开连键与边框设置</button><div id="pair-rules"></div><p>指定原子对：选择两个原子后操作，距离按周期最短像计算。</p><button id="pair-show">显示选中原子对连线</button><button id="pair-hide">隐藏选中原子对连线</button><button id="pair-reset">恢复自动连线</button><button id="pair-apply" class="wide">应用元素对距离</button><p class="hint">元素对规则优先于统一范围。连线用于几何显示。</p></section>
+  <section><div class="section-title"><span>03</span><h2>邻居搜索周期</h2></div><div class="flag-row"><label><input id="pbc-x" type="checkbox" checked>X</label><label><input id="pbc-y" type="checkbox" checked>Y</label><label><input id="pbc-z" type="checkbox">Z</label></div><p class="hint">仅控制邻居搜索与间距检查；POSCAR 本身不存储周期开关。更改此处不会包裹或移动原子。</p></section>
+ </div>
+ <footer class="side-footer">本地 ASE 计算 · WEAS 原生渲染<br>原始POSCAR与草稿保留在网关内存，关闭服务前请另存。</footer>
+</aside>
+<div class="stage">
+ <div class="stage-heading"><div><span class="eyebrow">SURFACE STRUCTURE EDITOR</span><h2 id="structure-title">Cu(111) 表面结构</h2><p id="structure-subtitle">保留原始晶胞与未编辑原子的坐标文本</p></div><div class="history-buttons"><button id="undo" disabled title="撤销 Ctrl+Z">↶ 撤销</button><button id="redo" disabled title="重做 Ctrl+Shift+Z">↷ 重做</button></div></div>
+ <div class="canvas-toolbar"><div><span class="engine-badge"><i></i>WEAS</span><span id="ase-badge">ASE</span><span class="preserve-badge">保真 POSCAR 写回</span></div><div class="view-actions"><select id="view" aria-label="观察视角"><option value="iso">立体视角</option><option value="top">沿表面法向</option><option value="x">沿 X</option><option value="y">沿 Y</option><option value="z">沿 Z</option></select><button id="rotate-view" title="退出框选并启用鼠标旋转">鼠标旋转</button><button id="fit">⌖ 归位</button><button id="view-settings">连键与边框</button><label class="png-size">PNG 分辨率<select id="png-size" aria-label="结构 PNG 分辨率"><option value="0">当前画布</option><option value="1600">长边 1600 px</option><option value="2560">长边 2560 px</option><option value="3840">长边 3840 px</option><option value="5120">长边 5120 px</option></select></label><button id="png">↓ PNG</button></div></div>
+ <div class="measure-toolbar">
+  <label>几何测量 <select id="measure-mode">
+   <option value="off">普通选择</option><option value="bond">点击连键测长度</option><option value="angle">依次点三个原子测角</option>
+  </select></label>
+  <button type="button" id="measure-clear" hidden>清除测量</button>
+  <output id="measure-result" aria-live="polite"></output>
+ </div>
+ <div class="viewport"><iframe id="viewer" src="editor-frame.html" title="WEAS 表面结构编辑视图"></iframe><div class="viewport-top"><span id="view-label">输入晶胞 · 1 × 1 × 1</span><span id="edit-count">未修改</span></div><div class="viewport-bottom"><span>左键拖动旋转 · 右键或 Shift 拖动平移 · 滚轮缩放</span><span id="render-status">载入本地 WEAS…</span></div><div class="legend"><span><i class="selected"></i>选中</span><span><i class="candidate"></i>钝化候选</span><span><i class="newatom"></i>新增 / 编辑状态模式</span></div></div>
+ <section class="crystal-tools" aria-label="晶胞与布里渊区">
+   <div class="crystal-summary"><strong id="cell-kind" role="status">正在识别输入晶胞…</strong><small id="cell-details"></small></div>
+   <div id="cell-forms" class="cell-forms" hidden>
+     <div class="cell-choices" role="group" aria-label="结构晶胞">
+       <button type="button" data-cell="input" aria-pressed="true">输入结构</button>
+       <button type="button" data-cell="primitive" disabled aria-pressed="false">原胞</button>
+       <button type="button" data-cell="conventional" disabled aria-pressed="false">惯用晶胞</button>
+     </div>
+     <small id="cell-preview-note" class="hint" role="status"></small>
+   </div>
+   <form id="repeat-form" aria-label="超胞显示">
+     <label for="repeat-a">a</label><input id="repeat-a" type="number" min="1" max="12" step="1" value="1" required>
+     <label for="repeat-b">b</label><input id="repeat-b" type="number" min="1" max="12" step="1" value="1" required>
+     <label for="repeat-c">c</label><input id="repeat-c" type="number" min="1" max="12" step="1" value="1" required>
+     <button type="submit">显示超胞</button>
+     <button type="button" data-repeat="1,1,1">1×1×1</button>
+     <button type="button" data-repeat="2,2,1">2×2×1</button>
+     <button type="button" data-repeat="3,3,1">3×3×1</button>
+   </form>
+   <button id="open-bz" type="button" disabled>查看布里渊区</button>
+ </section>
+ <div class="metrics"><div><span>当前原子</span><strong id="metric-atoms">—</strong></div><div><span>已选原子</span><strong id="metric-selected">0</strong></div><div><span>几何连键</span><strong id="metric-bonds">—</strong></div><div><span>未移动的原有原子</span><strong id="metric-preserved">—</strong></div><div><span>结构版本</span><strong id="metric-revision">0</strong></div></div>
+ <div id="status" class="status" role="status"><b>i</b><span>正在连接本机 ASE 服务…</span></div>
+ <div class="bottom-grid"><section class="atoms-panel"><div class="panel-header"><div><span class="eyebrow">ATOM RECORDS</span><h3>原子记录</h3></div><input id="table-filter" placeholder="筛选元素 / 原子编号"><button id="show-selected">只看选中</button></div><div class="table-wrap"><table><thead><tr><th><input id="select-page" type="checkbox" aria-label="选择当前页"></th><th>编号</th><th>元素</th><th>x / Å</th><th>y / Å</th><th>z / Å</th><th>T/F</th><th>状态</th></tr></thead><tbody id="atom-table"></tbody></table></div><div class="pagination"><span id="table-info">—</span><button id="page-prev">←</button><button id="page-next">→</button></div></section><section class="record-panel"><div class="panel-header"><div><span class="eyebrow">INTEGRITY & HISTORY</span><h3>保真状态与操作历史</h3></div></div><ul id="integrity" class="integrity"></ul><div class="check-row"><label>近接检查 / Å<input id="check-min" type="number" min="0.1" max="5" value="0.65" step="0.05"></label><button id="check-btn">检查间距</button></div><div id="check-result" class="hint">检查周期性近接原子；不自动移动原子。</div><ol id="history-list" class="history-list"></ol><button id="preview-export" class="wide">查看 POSCAR 与原文差异 →</button></section></div>
+</div></main>
+<datalist id="elements"><option value="H"><option value="C"><option value="N"><option value="O"><option value="F"><option value="Si"><option value="P"><option value="S"><option value="Cl"><option value="Ti"><option value="Fe"><option value="Co"><option value="Ni"><option value="Cu"><option value="Zn"><option value="Ge"><option value="Ag"><option value="Pt"><option value="Au"></datalist>
+<dialog id="export-dialog"><div class="dialog-header"><div><span class="eyebrow">FORMAT-PRESERVING EXPORT</span><h2>保存更新后的 POSCAR</h2></div><button class="close-dialog" aria-label="关闭">×</button></div><div id="export-report" class="export-report"></div><p class="hint" id="species-note"></p><div class="export-tabs"><button id="show-output" class="active">更新后的文件</button><button id="show-diff">与原文的差异</button></div><pre id="export-text"></pre><p id="truncated-note" class="hint"></p><div class="dialog-footer"><span>下载为新文件，不覆盖导入的原文件。</span><label>另存路径 <input id="save-target" aria-label="另存路径"></label><button id="save-to-project" class="primary">另存到项目</button><button id="download-poscar" class="primary">↓ 下载 POSCAR</button></div></dialog>
+<dialog id="help-dialog"><div class="dialog-header"><h2>WEAS＋ASE 表面编辑器</h2><button class="close-dialog" aria-label="关闭">×</button></div><ol class="help-list"><li>导入原始 POSCAR，或载入表面示例。显示居中只调整相机，不改原子坐标。</li><li>点击、框选或按编号/元素/表面层选择原子，然后切换“编辑”进行增删、替换、平移、旋转或修改固定标记。</li><li>“钝化”先生成候选预览，绿色原子尚未写入结构；确认几何位置后点击“应用到结构”。</li><li>导出时保留原始注释、缩放行、晶格矢量、坐标模式、换行风格及未修改坐标行。元素行和数量按编辑结果更新。</li><li>替换或新增元素后，原子记录会按 POSCAR 元素分组归类；未移动原子的坐标文本保持不变，行号可能改变。POTCAR 顺序需与导出的元素组一致。</li><li>标准离子速度块按原子 ID 同步调整；无法识别的 MD / 预测校正扩展块会阻止编辑，避免静默损坏文件。</li><li>保存工程可保留原始文件与当前编辑结果。撤销/重做历史仅保存在当前会话。</li></ol><p class="hint">结构编辑使用本机网关的ASE，另存到当前项目所在机器。原子位置只有在你执行平移、旋转或设置坐标时才改变。本页不进行自动弛豫。</p></dialog>
+<dialog id="view-settings-dialog">
+ <div class="dialog-header"><h2>连键与边框</h2><button class="close-dialog" aria-label="关闭显示设置">×</button></div>
+ <section class="view-settings-section"><h3>原子颜色与固定标记</h3>
+  <label class="check"><input id="show-fixed" type="checkbox" checked>用 F 标记含固定方向的原子</label>
+  <div class="view-settings-grid">
+   <label class="field">着色范围<select id="color-scope"><option value="element">同一元素的所有原子</option><option value="selected">当前选中的原子</option></select></label>
+   <label class="field" id="color-element-field">元素<select id="color-element"></select></label>
+   <label class="field">颜色<input id="color-value" type="color"></label>
+  </div>
+  <div class="button-grid"><button id="color-apply" type="button">应用颜色</button><button id="color-reset" type="button">恢复默认颜色</button></div>
+ </section>
+ <section class="view-settings-section"><h3>连键距离</h3>
+  <label class="check"><input id="show-bonds" type="checkbox" checked>显示原子间连键</label>
+  <div class="view-settings-grid">
+   <label class="field">距离判据<select id="bond-mode"><option value="radii">共价半径之和 × 系数</option><option value="fixed">指定距离范围</option></select></label>
+   <label class="field" id="factor-field">半径系数<input id="bond-factor" type="number" min="0.4" max="2.5" value="1.15" step="0.01"></label>
+   <label class="field">最小距离 / Å<input id="bond-min" type="number" value="0.4" min="0" max="12" step="0.01"></label>
+   <label class="field" id="maximum-field">最大距离 / Å<input id="bond-max" type="number" value="2.8" min="0.1" max="12" step="0.01"></label>
+   <label class="field">显示周期<select id="display-periodic"><option value="auto">自动识别真空方向</option><option value="all">a / b / c 均周期</option><option value="editing">沿用编辑周期设置</option></select></label>
+   <label class="field">外边界连键<select id="display-boundary"><option value="auto">自动（单胞保留跨界键）</option><option value="bonds">保留跨界键，隐藏胞外原子</option><option value="inside" selected>仅显示框内连键</option><option value="images">显示跨界键和胞外邻居</option></select></label>
+  </div><p class="hint" id="display-bond-note"></p>
+ </section>
+ <section class="view-settings-section"><h3>边框与鼠标</h3>
+  <div class="view-settings-grid">
+   <label class="field">边框位置<select id="frame-origin"><option value="centered">居中于所显示原子</option><option value="input" selected>按输入晶胞原点</option></select></label>
+   <label class="field">边框样式<select id="cell-style"><option value="solid">实线</option><option value="dashed">虚线</option><option value="dotted">点线</option></select></label>
+   <label class="field">边框颜色<input type="color" id="cell-color" value="#526e7b"></label>
+   <label class="field">旋转灵敏度 <output id="rotate-speed-out">1.00×</output><input id="rotate-speed" type="range" min="0.5" max="2.5" step="0.05" value="1"></label>
+  </div><p class="hint">居中只调整显示原点和周期像。框选时可点击“鼠标旋转”恢复拖动视图。</p>
+ </section>
+ <p class="hint" id="display-settings-error" role="alert"></p>
+ <div class="dialog-footer"><button id="bond-update" class="primary">应用连键与边框</button></div>
+</dialog>
+<dialog id="bz-dialog">
+ <div class="dialog-header"><h2 id="bz-title">第一布里渊区</h2><button class="close-dialog" aria-label="关闭布里渊区">×</button></div>
+ <div class="bz-toolbar"><label id="bz-basis-field">倒易区 <select id="bz-basis"></select></label><button id="bz-fit" disabled>归位</button><label class="png-size">PNG 分辨率<select id="bz-png-size" aria-label="布里渊区 PNG 分辨率"><option value="0">当前画布</option><option value="1600">长边 1600 px</option><option value="2560">长边 2560 px</option><option value="3840">长边 3840 px</option><option value="5120">长边 5120 px</option></select></label><button id="bz-png" disabled>↓ PNG</button></div>
+ <div class="bz-toolbar bz-appearance" aria-label="布里渊区样式">
+  <label>填充色 <input id="bz-fill" type="color" value="#54a899"></label>
+  <label>填充不透明度 <input id="bz-opacity" type="range" min="0" max="0.85" step="0.01" value="0.28"></label>
+  <label>边线颜色 <input id="bz-edge-color" type="color" value="#166759"></label>
+  <label>边线样式 <select id="bz-edge-style"><option value="solid">实线</option><option value="dashed">虚线</option><option value="dotted">点线</option></select></label>
+  <label><input id="bz-labels" type="checkbox" checked>高对称点</label>
+  <label><input id="bz-label-background" type="checkbox" checked>标签背景</label>
+ </div>
+ <div id="bz-view" role="img" aria-label="可用鼠标旋转的第一布里渊区"></div>
+ <p id="bz-status" class="hint" role="status"></p>
+</dialog>
+<script type="module" src="editor.js"></script></body></html>

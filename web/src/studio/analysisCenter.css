@@ -1,0 +1,505 @@
+.ac {
+  min-height: 100dvh;
+  background: #f4f7f9;
+  color: var(--ink);
+  font-size: 14px;
+}
+.ac-shell {
+  width: min(1520px, 94%);
+  margin: auto;
+}
+.ac header .ac-shell {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  height: 66px;
+}
+.ac header .btn {
+  margin-left: auto;
+}
+.ac main {
+  padding: 26px 0 62px;
+}
+.ac h1 {
+  font-size: 25px;
+  font-weight: 680;
+}
+.ac h2 {
+  font-size: 18px;
+}
+.ac h3 {
+  font-size: 15px;
+}
+.ac p,
+.ac small,
+.ac .ac-line > span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.ac .ac-help {
+  font-size: 12px;
+  line-height: 1.7;
+}
+.ac .ac-line,
+.ac-ref,
+.ac-demo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ac .ac-line {
+  justify-content: space-between;
+}
+.ac-title {
+  margin-bottom: 19px;
+}
+.ac-title p {
+  margin-top: 3px;
+}
+.ac-demo {
+  padding: 11px 15px;
+  color: #375f83;
+  background: #ecf5fc;
+  border: 1px solid #d3e5f5;
+  font-size: 13px;
+  border-radius: 9px;
+  margin-bottom: 18px;
+}
+.ac .ant-alert {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.ac-grid {
+  display: grid;
+  grid-template-columns: clamp(278px, 23vw, 344px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.ac-card {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  padding: 20px 23px;
+}
+.ac aside {
+  padding: 16px;
+  position: sticky;
+  top: 12px;
+}
+.ac select,
+.ac-search,
+.ac-limits input {
+  background: white;
+  border: 1px solid #d3dfe7;
+  min-width: 0;
+  border-radius: 7px;
+  height: 34px;
+  padding: 0 10px;
+  color: #294357;
+  font-size: 13px;
+  max-width: 100%;
+}
+.ac .btn {
+  height: 34px;
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 0 12px;
+}
+.ac-ref {
+  font-size: 13px;
+  color: var(--dim);
+  min-width: 0;
+}
+.ac-ref select {
+  max-width: min(400px, 75vw);
+}
+.ac-seg {
+  background: #f0f4f7;
+  display: flex;
+  gap: 3px;
+  border-radius: 8px;
+  padding: 4px;
+  flex-wrap: wrap;
+}
+.ac-seg button {
+  flex: auto;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #566e81;
+  border-radius: 6px;
+  font-weight: 550;
+  gap: 6px;
+}
+.ac-seg button[aria-pressed='true'] {
+  background: white;
+  color: var(--tone);
+  box-shadow: 0 1px 4px #153b531a;
+}
+.ac aside select,
+.ac-search {
+  width: 100%;
+  margin-top: 11px;
+}
+.ac-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #648199;
+}
+.ac-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  min-width: 0;
+  background: none;
+}
+.ac-search:focus-within {
+  border-color: var(--tone);
+}
+.ac aside .ac-line {
+  margin: 16px 2px 10px;
+  font-size: 13px;
+}
+.ac aside .ac-line button,
+.ac-clear {
+  color: var(--tone);
+}
+.ac-clear {
+  margin-top: 10px;
+}
+.ac-items {
+  display: grid;
+  gap: 7px;
+  max-height: max(270px, calc(100dvh - 410px));
+  overflow: auto;
+}
+.ac-items label {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  border: 1px solid #e3eaef;
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+}
+.ac-items input {
+  accent-color: var(--tone);
+  margin: 4px 0;
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+}
+.ac-items label:hover {
+  border-color: #8ccac4;
+}
+.ac-items label.ac-checked {
+  background: #edf8f6;
+  border-color: #b4ded8;
+}
+.ac-items span {
+  min-width: 0;
+}
+.ac-items b,
+.ac-items small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ac-items small {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.ac aside .ac-help {
+  margin: 14px 1px 0;
+}
+.ac-output {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.ac-stats,
+.ac-limits {
+  background: #f3f8fa;
+  border-radius: 9px;
+  margin: 17px 0;
+  padding: 14px 18px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  color: #516c7c;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ac-stats div {
+  flex: 1;
+  min-width: 145px;
+  overflow: hidden;
+}
+.ac-stats strong,
+.ac-limits strong {
+  color: #193b50;
+  display: block;
+  font-size: 18px;
+  margin-top: 3px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ac-stats div:first-child {
+  flex: 1.25;
+}
+.ac-stats div:first-child strong,
+.ac-limits strong {
+  color: var(--tone);
+}
+.ac-limits input {
+  width: 78px;
+}
+.ac-limits .ac-ref {
+  width: 100%;
+}
+.ac .ac-warning {
+  color: #93551b;
+  font-size: 13px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.ac-plot .ac-line {
+  margin: 15px 0;
+}
+.ac-canvas,
+.ac-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.ac-canvas svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  min-width: 620px;
+  max-width: 1000px;
+  margin: auto;
+}
+.ac-plot .ac-ref {
+  gap: 8px;
+}
+.ac-plot .ac-ref select {
+  height: 30px;
+}
+.ac-empty {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 45px 18px;
+  color: var(--dim);
+  text-align: center;
+}
+.ac-empty > .anticon {
+  font-size: 30px;
+  color: var(--tone);
+}
+.ac-table {
+  padding: 0;
+  overflow: hidden;
+}
+.ac-table > .ac-line,
+.ac-origin {
+  padding: 17px 23px;
+}
+.ac table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ac :is(th, td) {
+  border-block: 1px solid #e4ebef;
+  padding: 10px 14px;
+}
+.ac th {
+  background: #f5f8fb;
+  font-size: 12px;
+  font-weight: 550;
+  color: #52697b;
+}
+.ac :is(th, td):nth-child(2),
+.ac :is(th, td):last-child {
+  text-align: left;
+}
+.ac :is(th, td):first-child {
+  padding-left: 22px;
+  color: #7692a3;
+}
+.ac td button {
+  font-weight: 550;
+  white-space: normal;
+  text-align: left;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+}
+.ac td small {
+  display: block;
+  font-size: 12px;
+}
+.ac tbody tr {
+  cursor: pointer;
+}
+.ac tbody tr:hover,
+.ac-pick {
+  background: #eef8f6;
+}
+.ac-good,
+.ac-bad {
+  padding: 3px 7px;
+  background: #e0f3ee;
+  color: #097567;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.ac-bad {
+  display: inline-block;
+  background: #fff1e8;
+  color: #ab542c;
+  max-width: 250px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ac-origin {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.ac-origin p,
+.ac-origin code {
+  margin-top: 7px;
+  display: block;
+}
+.ac-origin summary {
+  cursor: pointer;
+  color: var(--tone);
+  margin-top: 12px;
+}
+.ac-origin pre {
+  background: #f5f8fb;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+}
+@media (max-width: 1180px) {
+  .ac-grid {
+    grid-template-columns: 270px minmax(0, 1fr);
+  }
+  .ac-card:not(.ac-table) {
+    padding: 14px;
+  }
+  .ac-seg button {
+    padding-inline: 7px;
+  }
+  .ac-stats strong {
+    font-size: 16px;
+  }
+  .ac .ac-stats {
+    padding: 12px;
+  }
+  .ac-stats div {
+    min-width: 128px;
+  }
+}
+@media (max-width: 960px) {
+  .ac-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ac aside {
+    position: static;
+  }
+  .ac-items {
+    max-height: 205px;
+    grid-template-columns: repeat(auto-fit, minmax(222px, 1fr));
+  }
+  .ac header .ac-shell {
+    gap: 20px;
+  }
+  .ac aside select,
+  .ac-search {
+    display: inline-flex;
+    width: 48%;
+    margin-right: 2%;
+  }
+}
+@media (max-width: 720px) {
+  .ac header .ac-shell {
+    height: auto;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 10px 0 0;
+  }
+  .ac header nav {
+    height: 44px;
+    width: 100%;
+    order: 3;
+    gap: 18px;
+    font-size: 13px;
+  }
+  .ac .brand {
+    font-size: 18px;
+  }
+  .ac .brand svg {
+    width: 26px;
+  }
+  .ac main {
+    padding-top: 16px;
+  }
+  .ac h1 {
+    font-size: 22px;
+  }
+  .ac .btn {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .ac-title .ac-ref {
+    width: 100%;
+  }
+  .ac-title .ac-ref select {
+    flex: 1;
+  }
+  .ac-items {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 170px;
+  }
+  .ac-items label {
+    padding: 9px;
+  }
+  .ac .ac-stats div:first-child {
+    flex-basis: 100%;
+  }
+  .ac .ac-seg button {
+    font-size: 12px;
+  }
+  .ac-stats strong {
+    font-size: 14px;
+  }
+  .ac-table > .ac-line,
+  .ac-origin {
+    padding: 14px;
+  }
+  .ac-canvas svg {
+    min-width: 520px;
+  }
+}
+@media (max-width: 720px) {
+  .ac aside select,
+  .ac-search {
+    width: 100%;
+    margin-right: 0;
+  }
+  .ac-items {
+    max-height: 158px;
+  }
+  .ac-canvas svg {
+    min-width: 470px;
+  }
+}

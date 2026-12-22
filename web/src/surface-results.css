@@ -1,0 +1,37 @@
+.surface-results { display:grid; gap:16px; color:#17352f; min-width:0; }
+.surface-results h2,.surface-results h3,.surface-results p { margin:0; }
+.surface-results header,.surface-result-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.surface-results > section { display:grid; gap:12px; min-width:0; border:1px solid #dbe8e3; border-radius:12px; padding:14px; }
+.surface-results p,.surface-results small { color:#4d6860; }
+.surface-results .workspace-path { overflow-wrap:anywhere; margin:0; }
+.surface-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr)); gap:8px; }
+.surface-facts > div { display:grid; gap:4px; border-radius:8px; background:#edf5f0; padding:10px 14px; }
+.surface-facts strong { font-size:19px; }
+.surface-chosen > td { background:#edf5f0 !important; }
+.surface-job-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:16px; }
+.surface-energy-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.surface-energy-heading .ant-select { min-width:min(250px,100%); max-width:100%; }
+.surface-energy-reference { display:flex; gap:8px 20px; flex-wrap:wrap; padding:9px 12px; background:#edf5f0; border-radius:8px; }
+.surface-energy-reference b { margin-left:6px; font-variant-numeric:tabular-nums; }
+.surface-energy-charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr)); gap:12px; }
+.surface-energy-chart { min-width:0; border:1px solid #e0ebe6; background:#fafcfb; border-radius:10px; padding:12px 10px 8px; }
+.surface-energy-chart h4 { margin:0 0 6px; font-size:15px; }
+.surface-energy-chart h4 small { margin-left:6px; font-weight:400; }
+.surface-energy-chart svg { display:block; width:100%; }
+.surface-energy-chart svg text { fill:#48635c; font-size:14px; font-variant-numeric:tabular-nums; }
+.surface-energy-chart svg line { stroke:#dce9e4; }
+.surface-energy-chart svg g[role='button'] { cursor:pointer; }
+.surface-energy-chart svg g[role='button']:focus-visible circle:last-child { stroke:#17352f; stroke-width:3; }
+.surface-energy-selection { padding:8px 10px; background:#edf5f0; border-radius:8px; font-variant-numeric:tabular-nums; }
+.surface-energy-formula { padding:8px 0; border-top:1px solid #e0ebe6; }
+.surface-energy-formula summary { font-weight:600; cursor:pointer; }
+.surface-energy-formula p { margin:6px 0 0; line-height:1.65; }
+.surface-energy-reason { display:block; margin-top:4px; }
+.adsorption-model-source { display:grid; gap:7px; margin:10px 0 16px; padding:10px; border:1px solid #dbe8e3; border-radius:8px; background:#f5f9f7; color:#254941; }
+.adsorption-model-source p,.adsorption-model-source .workspace-path { margin:0; overflow-wrap:anywhere; }
+.adsorption-model-source p { color:#4d6860; font-size:11px; line-height:1.6; }
+.adsorption-substrate-settings > .ant-form-item { margin-bottom:5px; }
+.adsorption-model-editor .structure-editor-workspace { height:auto; min-height:0; }
+.adsorption-model-editor:fullscreen { display:block; overflow:auto; background:white; padding:12px; }
+.adsorption-model-editor:fullscreen > header { margin-bottom:10px; }
+.adsorption-model-editor .ant-modal-body > p { margin:4px 0 10px; }

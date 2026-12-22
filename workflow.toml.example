@@ -1,0 +1,155 @@
+[project]
+name = "surface-workflow"
+
+[paths]
+potcar_root = "/share/home/USER/soft/potpaw_PBE.64"
+potcar_pbe_root = "/share/home/USER/soft/potpaw_PBE.64"
+potcar_lda_root = "/share/home/USER/soft/potpaw_LDA.64"
+
+[directories]
+material_library = "~/surfacekit_data/materials"
+mp_library = "~/surfacekit_data/materials/mp"
+generated_root = "generated"
+runs_root = "runs"
+analysis_root = "analysis"
+inputs_root = "inputs"
+
+[vasp]
+encut_mode = "auto_enmax"
+encut_round_step = 50
+encut_min = 0
+kspacing = 0.25
+kpoints_mode = "auto"
+bulk_scan_kpoints_mode = "fixed_kmesh_for_scan"
+kspacing_bulk = 0.25
+kspacing_surface = 0.25
+kspacing_adsorption = 0.25
+kspacing_cluster = 0.0
+potcar_family = "PBE"
+potcar_pbe_policy = "vasp_recommended_64"
+potcar_allow_fallback = false
+potcar_priority_suffixes = ["", "_pv", "_sv", "_GW", "_h", "_s", "_d"]
+
+[vasp.profiles.bulk_relax_isif2]
+encut = "auto"
+kpoints_mode = "bulk"
+kspacing = 0.25
+prec = "Normal"
+ediff = "1E-6"
+ediffg = -0.02
+ibrion = 2
+isif = 2
+nsw = 300
+ismear = 0
+sigma = 0.2
+lreal = "Auto"
+lwave = false
+lcharg = false
+npar = 4
+algo = "Fast"
+
+[vasp.profiles.bulk_static]
+encut = "auto"
+kpoints_mode = "bulk"
+kspacing = 0.25
+prec = "Normal"
+ediff = "1E-6"
+ibrion = -1
+isif = 2
+nsw = 0
+ismear = -5
+sigma = 0.2
+lreal = false
+lwave = false
+lcharg = true
+
+[vasp.profiles.surface_relax]
+encut = "auto"
+kpoints_mode = "surface"
+kspacing = 0.25
+vacuum_axis = "auto"
+prec = "Normal"
+ediff = "1E-6"
+ediffg = -0.02
+ibrion = 2
+isif = 2
+nsw = 300
+ismear = 0
+sigma = 0.2
+lreal = "Auto"
+lcharg = false
+lwave = false
+npar = 4
+algo = "Fast"
+
+[vasp.profiles.adsorption_relax]
+encut = "auto"
+kpoints_mode = "surface"
+kspacing = 0.25
+vacuum_axis = "auto"
+prec = "Normal"
+ediff = "1E-6"
+ediffg = -0.02
+ibrion = 2
+isif = 2
+nsw = 300
+ismear = 0
+sigma = 0.2
+lreal = "Auto"
+lcharg = false
+lwave = false
+npar = 4
+algo = "Fast"
+
+[vasp.profiles.cluster_relax]
+encut = "auto"
+kpoints_mode = "gamma"
+prec = "Normal"
+ediff = "1E-6"
+ibrion = 2
+isif = 2
+nsw = 300
+ismear = 0
+sigma = 0.2
+lcharg = false
+lwave = false
+ediffg = -0.02
+lreal = "Auto"
+npar = 4
+algo = "Fast"
+
+[scheduler]
+type = "lsf"
+default_queue = "mem64"
+default_nodes = 1
+auto_queue_select = false
+dry_run = true
+vasp_module = "vasp/6.5.0"
+
+[scheduler.queues]
+mem64 = 24
+mem128 = 24
+mem256 = 56
+mem384 = 48
+
+[scheduler.queue_host_selectors]
+# Optional fallback when SurfaceKit cannot parse HOSTS from `bqueues -l <queue>`.
+# Values may be LSF host names or host group names accepted by `bhosts -w`.
+# mem64 = ["mem64_hosts"]
+# mem128 = ["mem128_hosts"]
+# mem256 = ["mem256_hosts"]
+# mem384 = ["mem384_hosts"]
+
+[surface]
+vacuum_thickness = 12.0
+bottom_surface_z = 2.0
+default_layers = [6]
+
+[surface_slip.calculator]
+# Trusted local ASE Calculator factory in module:function form.
+factory = ""
+kwargs_file = ""
+pre_relax = false
+registry_grid = 7
+fmax = 0.05
+max_steps = 1000

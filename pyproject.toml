@@ -1,0 +1,36 @@
+[project]
+name = "surface-workflow"
+version = "0.1.70"
+description = "SiMatKit: Surface and Interface Materials Toolkit for VASP materials workflows."
+requires-python = ">=3.11"
+dependencies = [
+  "ase",
+  "matplotlib",
+  "networkx",
+  "numpy",
+  "pymatgen",
+  "scipy",
+]
+
+[project.optional-dependencies]
+web = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "httpx>=0.27,<1", "asyncssh[bcrypt]>=2.20,<3", "keyring>=25,<26"]
+mp = [
+  "mp-api",
+  "pymatgen",
+]
+
+[project.scripts]
+surfacekit = "surface_workflow.cli:main"
+swf = "surface_workflow.cli:main"
+surfacekit-web = "surface_workflow.web.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["surface_workflow*"]
+exclude = ["inputs*", "generated*", "runs*", "analysis*", "backup*", "docs*", "tests*"]
+
+[tool.setuptools.package-data]
+surface_workflow = ["data/*.json"]
+"surface_workflow.web" = ["static/*", "static/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

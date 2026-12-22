@@ -1,0 +1,52 @@
+.workspace-path { overflow-wrap: anywhere; }
+.workspace-side-actions { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 12px; }
+.workspace-side-actions .ant-btn { padding-inline: 6px; }
+.workspace-quick-paths { margin: 2px 12px 8px; }
+.project-file-helpers { display: grid; gap: 6px; margin: 2px 12px 8px; }
+.project-file-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; color: #527268; font-size: 12px; }
+.project-file-trail button { cursor: pointer; background: transparent; border: 0; color: #146d62; padding: 1px 0; overflow-wrap: anywhere; text-align: left; }
+.project-file-trail button:hover { text-decoration: underline; }
+.recent-downloads { max-height: 274px; overflow: auto; }
+.recent-downloads summary { padding: 4px; cursor: pointer; font-weight: 600; color: #214b43; }
+.recent-downloads button, .recent-scan button:first-child {
+  width: 100%; border: 0; background: transparent; text-align: left; padding: 6px 8px; cursor: pointer; color: #163f38;
+}
+.recent-downloads button { display: grid; border-radius: 6px; }
+.recent-downloads button strong, .recent-downloads button small, .recent-scan strong { overflow-wrap: anywhere; }
+.recent-downloads button small, .recent-scan small { color: #56736e; }
+.recent-downloads button:hover, .recent-downloads button.selected, .recent-scan:hover, .recent-scan.selected { background: #e7f2ee; }
+.recent-scans { display: grid; gap: 6px; margin: 0 0 12px; }
+.recent-scans-head, .eos-chart-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.recent-scan { border: 1px solid #dbe8e3; border-radius: 8px; }
+.recent-scan button:first-child { display: grid; gap: 3px; }
+.recent-scan .ant-btn-link { margin: 0 5px 3px; }
+.bulk-eos-result { padding: 18px; min-width: 0; color: #183e37; display: grid; gap: 14px; }
+.bulk-eos-result h2, .bulk-eos-result h3, .bulk-eos-result p { margin: 0; }
+.bulk-eos-result .ant-typography { margin-bottom: 0; }
+.eos-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,155px),1fr)); gap: 8px; }
+.eos-metrics > div { display: grid; gap: 4px; border: 1px solid #d7e7e0; background: #eef6f2; border-radius: 10px; padding: 10px 13px; }
+.eos-metrics strong { font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.eos-metrics small { color: #48695e; overflow-wrap: anywhere; }
+.eos-plot { border: 1px solid #dbe8e3; border-radius: 12px; background: #fcfefd; padding: 12px; }
+.eos-canvas { width: 100%; display: block; overflow: visible; cursor: grab; user-select: none; touch-action: none; }
+.eos-canvas text { font: 11px system-ui, sans-serif; fill: #38564f; }
+.eos-plot circle { cursor: pointer; }
+.eos-grid { stroke: #e0eae6; stroke-width: 1; }
+.eos-fit-line { stroke: #975b23; stroke-width: 1.6; stroke-dasharray: 7 4; fill: none; }
+.eos-optimum { fill: #b36a2c; stroke: #fff; stroke-width: 1.2; pointer-events: none; }
+.eos-best, .eos-selected, .eos-plot circle:focus-visible { stroke: #0e423a; stroke-width: 2; }
+.eos-point-detail { margin-top: 9px; padding: 7px; border-radius: 7px; background: #edf6f2; overflow-wrap: anywhere; }
+.eos-chart-key { color: #496a61; font-size: 12px; }
+.eos-active-row td { background: #edf6f2; }
+.eos-report-figure { background: #fcfefd; border: 1px solid #dbe8e3; border-radius: 8px; padding: 8px 12px; }
+.eos-report-figure summary { cursor: pointer; }
+.eos-report-figure img { display: block; max-width: 100%; height: auto; margin: 8px auto 0; }
+.eos-picking { cursor: crosshair; }
+.eos-canvas.eos-dragging, .eos-canvas.eos-dragging circle { cursor: grabbing; }
+.eos-draft { fill: #fff; stroke: #7b4e95; stroke-width: 1.6; }
+.eos-followup { display: grid; gap: 10px; padding: 14px; border: 1px solid #dbe8e3; border-radius: 12px; background: #fcfefd; min-width: 0; }
+.eos-followup [tabindex="-1"] { scroll-margin-top: 18px; }
+.bulk-linked-axes { color: #47685f; }
+.bulk-followup-inputs { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0; }
+.bulk-followup-inputs label { display: grid; gap: 4px; }
+.bulk-followup-inputs .ant-input-number { width: 126px; }

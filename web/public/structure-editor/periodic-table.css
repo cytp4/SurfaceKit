@@ -1,0 +1,7 @@
+.sk-periodic-table{width:min(780px,96vw);padding:16px;border:1px solid #d5e2df;border-radius:12px;background:white;color:#173930}
+.sk-periodic-table::backdrop{background:#15292266}
+.sk-periodic-table header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sk-periodic-grid{display:grid;grid-template-columns:repeat(18,minmax(30px,1fr));gap:3px;overflow:auto}
+.sk-periodic-table button{min-width:0;padding:4px;border:1px solid #d8e3e0;border-radius:5px;background:#f5faf8;color:#173930;cursor:pointer;font:600 12px system-ui}
+.sk-periodic-grid button{aspect-ratio:1.05}
+.sk-periodic-table button:hover,.sk-periodic-table button:focus-visible,.sk-periodic-table button.selected{background:#ccede4;border-color:#438c7d}

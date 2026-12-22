@@ -1,0 +1,140 @@
+.pattern-lab .model-lab {
+  height: min(652px, calc(100dvh - 196px));
+  margin-top: 0;
+}
+.pattern-nav,
+.pt-chips,
+.pattern-method,
+.pt-toggles {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pattern-nav {
+  padding: 10px 0 14px;
+}
+.pattern-nav button,
+.pt-chips button {
+  border-radius: 7px;
+  background: #eff5f7;
+  color: #31536a;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.pattern-nav button span {
+  margin-right: 8px;
+  opacity: 0.7;
+  font-size: 11px;
+}
+.pattern-nav .current,
+.pt-chips .picked {
+  background: #007d75;
+  color: white;
+}
+.pt-chips button {
+  background: #e4f5f1;
+  color: #00695e;
+}
+.pt-chips button:disabled {
+  background: #eff3f7;
+  color: #8894a1;
+}
+.model-lab .pt-check,
+.pt-toggles label,
+.pattern-method label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pt-toggles {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.pt-toggles label:nth-child(2) {
+  color: #346fd1;
+}
+.pt-toggles label:nth-child(3) {
+  color: #ae6719;
+}
+.pt-toggles label:last-child {
+  color: #844ba9;
+}
+.pt-families,
+.pt-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pt-facts {
+  grid-template-columns: repeat(3, 1fr);
+}
+.pt-facts div,
+.pattern-stats {
+  background: #f2f7f9;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #526c80;
+}
+.pt-facts b {
+  display: block;
+  font-size: 15px;
+  color: #1d3d51;
+  margin-top: 4px;
+}
+.pattern-lab table {
+  font-size: 12px;
+  border-collapse: collapse;
+  text-align: left;
+  width: 100%;
+}
+.pattern-lab th,
+.pattern-lab td {
+  border-bottom: 1px solid var(--line);
+  padding: 7px;
+}
+.model-lab .pt-link,
+.model-options .pt-only {
+  color: var(--tone);
+  font-size: 12px;
+}
+.model-options .pt-only {
+  flex: none;
+}
+.pattern-lab textarea {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+  resize: vertical;
+}
+.pattern-lab details label {
+  margin-top: 8px;
+}
+.pattern-method label {
+  white-space: nowrap;
+}
+.model-lab .pattern-method select {
+  width: auto;
+}
+.pattern-stats strong {
+  color: #9c5e26;
+}
+.model-key {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .pattern-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .pattern-nav button {
+    flex-shrink: 0;
+  }
+  .pt-facts div {
+    padding: 6px;
+  }
+  .pt-facts b {
+    font-size: 12px;
+  }
+}

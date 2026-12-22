@@ -1,0 +1,244 @@
+.first-structure {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.task-identity,
+.structure-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: 18px;
+}
+.task-identity label,
+.crystal-form,
+.crystal-row > * {
+  min-width: 0;
+}
+.edit-study .task-sources {
+  flex-wrap: wrap;
+  width: 100%;
+  overflow: visible;
+}
+.edit-study .task-sources button {
+  padding: 7px 11px;
+}
+.task-sources a {
+  margin: 0 10px 0 auto;
+}
+.crystal-form {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.crystal-form small,
+.crystal-caption div,
+.empty-cell {
+  color: var(--dim);
+  font-size: 13px;
+}
+.crystal-row {
+  display: grid;
+  align-items: center;
+  gap: 5px;
+  grid-template-columns: 20px repeat(3, minmax(0, 1fr));
+  font-size: 13px;
+}
+.crystal-row.sites {
+  grid-template-columns: 20px repeat(4, minmax(0, 1fr)) 24px;
+}
+.crystal-row + .crystal-row {
+  margin-top: 5px;
+}
+.crystal-row input {
+  padding: 6px;
+}
+.crystal-row input[type='number'] {
+  appearance: textfield;
+}
+.crystal-row input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.crystal-row span {
+  color: var(--dim);
+}
+.site-list {
+  max-height: 165px;
+  overflow: auto;
+}
+.crystal-scene {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f7fafc;
+  align-self: start;
+}
+.crystal-scene .ml-view {
+  min-height: 0;
+  padding: 10px;
+}
+.crystal-scene .ml-view > svg {
+  min-height: 0;
+  height: 208px;
+}
+.crystal-caption {
+  padding: 10px 16px;
+  background: white;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--line);
+}
+.empty-cell {
+  min-height: 330px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  background: radial-gradient(#dce6ec 0.9px, transparent 1.1px) 0 0/18px 18px;
+}
+.empty-cell > .anticon {
+  font-size: 34px;
+  color: var(--tone);
+}
+.crystal-form .crystal-file {
+  cursor: pointer;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  background: #f7fafc;
+  border: 1px dashed #acc3cd;
+  border-radius: 10px;
+  padding: 34px 8px;
+  color: var(--tone);
+  position: relative;
+}
+.crystal-file > .anticon {
+  font-size: 24px;
+}
+.crystal-file input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.crystal-file:focus-within {
+  outline: 2px solid var(--tone);
+}
+.crystal-form .crystal-preview {
+  background: var(--pale);
+  border-color: #a7dcd6;
+  color: var(--tone);
+}
+@media (max-width: 700px) {
+  .task-identity,
+  .structure-start {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .empty-cell {
+    min-height: 125px;
+  }
+  .task-sources a {
+    margin: 0 10px;
+  }
+}
+.edit-study.new-structure {
+  margin: 8px 2px;
+  gap: 10px;
+}
+.crystal-group {
+  margin-left: 14px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.crystal-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  align-items: end;
+  gap: 18px;
+}
+.crystal-notes .r-hint {
+  font-size: 12px;
+  padding: 8px 10px;
+}
+@media (min-width: 701px) {
+  .crystal-scene {
+    position: sticky;
+    top: 4px;
+  }
+  .crystal-form:has(.site-list) {
+    gap: 6px;
+  }
+  .crystal-form:has(.site-list) label {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 14px;
+  }
+  .crystal-form:has(.site-list) select {
+    padding: 5px;
+  }
+  .crystal-form:has(.site-list) button.btn {
+    height: 32px;
+  }
+  .crystal-row input {
+    padding: 4px;
+  }
+}
+@media (max-width: 700px) {
+  .crystal-notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+.desk-modal-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.desk-modal-footer > .btn {
+  margin-right: auto;
+  color: var(--tone);
+  font-size: 13px;
+  height: 32px;
+}
+.lattice-ref {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  background: #f0f8f7;
+  border: 1px solid #cbe6e1;
+  color: #234e51;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.lattice-ref button {
+  font-weight: 600;
+  color: var(--tone);
+}
+.lattice-ref .ref-warning {
+  color: #a56220;
+}
+.lattice-ref .row {
+  flex-wrap: wrap;
+}
+.lattice-fields,
+.cell-six {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.lattice-fields {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+.edit-study .crystal-form .cell-six label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 12px;
+  gap: 3px;
+}
+.cell-six input {
+  padding: 7px;
+}

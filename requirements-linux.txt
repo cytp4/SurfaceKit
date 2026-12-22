@@ -1,0 +1,7 @@
+ase
+networkx
+pymatgen
+mp-api
+numpy
+scipy
+matplotlib

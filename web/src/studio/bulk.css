@@ -1,0 +1,134 @@
+.bulk-actions {
+  gap: 5px;
+  padding: 6px 16px;
+  background: #f8fbfc;
+}
+.bulk-actions button {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+  border-radius: 7px;
+  font-size: 13px;
+}
+.bulk-actions button:hover,
+.bulk-actions button:first-child {
+  color: var(--tone);
+  background: var(--pale);
+  border-color: #b4ded7;
+}
+.bulk-actions a {
+  margin-left: auto;
+}
+.bulk-cells {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+  max-height: calc(100dvh - 138px);
+  overflow: auto;
+  color: var(--ink);
+  font-size: 13px;
+}
+.bulk-settings,
+.bulk-settings label,
+.bulk-cells footer,
+.bulk-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bulk-settings input,
+.bulk-settings select {
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--ink);
+  border: 1px solid #d1dee5;
+  background: white;
+  width: 119px;
+}
+.bulk-settings select {
+  width: 144px;
+}
+.bulk-settings .btn {
+  margin-left: auto;
+  height: 34px;
+}
+.bulk-cells footer {
+  justify-content: flex-end;
+}
+.bulk-group {
+  gap: 26px;
+  background: #f4f8fa;
+  padding: 13px;
+  border-radius: 9px;
+}
+.bulk-group b {
+  font-size: 18px;
+}
+.bulk-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(198px, 1fr));
+  gap: 10px;
+}
+.bulk-choices button {
+  display: grid;
+  text-align: left;
+  justify-content: stretch;
+  gap: 3px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.bulk-choices button[aria-pressed='true'] {
+  background: #f2fbf9;
+  border-color: var(--tone);
+  box-shadow: 0 0 0 1px var(--tone) inset;
+}
+.bulk-choices b {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.bulk-choices span {
+  color: var(--tone);
+  font-size: 12px;
+}
+.bulk-choices small {
+  margin-top: 10px;
+}
+.bulk-cells summary {
+  color: var(--tone);
+  cursor: pointer;
+}
+.bulk-cells code {
+  display: block;
+  padding-top: 5px;
+}
+.bulk-fit svg {
+  display: block;
+  width: 100%;
+  margin: 5px 0 10px;
+  font-size: 11px;
+  fill: #50677c;
+}
+.bulk-fit p {
+  margin: 8px 0;
+}
+.calc-side textarea {
+  font: inherit;
+  resize: vertical;
+  border: 1px solid #d7e1e8;
+  border-radius: 7px;
+  padding: 8px;
+  color: var(--ink);
+}
+.bulk-optimum {
+  margin-top: 5px;
+  color: var(--dim);
+}
+.bulk-optimum strong {
+  color: var(--tone);
+}

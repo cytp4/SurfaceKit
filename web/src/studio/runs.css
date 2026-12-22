@@ -1,0 +1,297 @@
+.criteria {
+  display: grid;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 12px;
+}
+.threshold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.criteria .threshold > span {
+  width: 90px;
+}
+.threshold select,
+.threshold input,
+.calc-work select,
+.calc-work input {
+  min-width: 0;
+  font: inherit;
+  padding: 7px 9px;
+  background: white;
+  border: 1px solid #d7e1e8;
+  border-radius: 7px;
+  color: var(--ink);
+}
+.threshold select {
+  flex: 1;
+}
+.threshold input {
+  width: 76px;
+}
+.calc-work {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  height: min(670px, calc(100dvh - 144px));
+  min-height: 310px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink);
+}
+.calc-side,
+.run-main {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-top: 18px;
+}
+.calc-side {
+  border-right: 1px solid var(--line);
+  padding-right: 18px;
+}
+.calc-side fieldset,
+.calc-side label,
+.run-list,
+.run-list button,
+.run-path,
+.run-facts > div {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+}
+.calc-side fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  gap: 13px;
+}
+.calc-side .tabs-r {
+  margin-bottom: 16px;
+  gap: 2px;
+}
+.calc-side .tabs-r button {
+  flex: auto;
+  justify-content: center;
+  padding: 7px;
+}
+.calc-side .threshold > span {
+  width: 100%;
+}
+.calc-side .threshold > select {
+  flex-basis: 100%;
+}
+.calc-work small,
+.run-empty p,
+.run-head > span,
+.scan-table p,
+.run-list span {
+  font-size: 12px;
+  color: var(--dim);
+}
+.calc-side a {
+  margin-top: 16px;
+  font-size: 12px;
+}
+.queue-select {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 8px;
+}
+.run-list {
+  gap: 10px;
+}
+.run-list button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: left;
+  padding: 10px 12px;
+  gap: 2px;
+}
+.run-list .chosen,
+.run-list button:hover,
+.run-tabs button[aria-pressed='true'] {
+  background: var(--pale);
+  color: var(--tone);
+  border-color: #80c6bb;
+}
+.run-main {
+  padding-left: 22px;
+  overflow-wrap: anywhere;
+}
+.run-main > * + * {
+  margin-top: 14px;
+}
+.run-main > .ant-spin {
+  display: block;
+}
+.run-empty {
+  text-align: center;
+  padding: clamp(30px, 14vh, 130px) 8px;
+}
+.run-empty > .anticon {
+  font-size: 34px;
+  color: var(--tone);
+  background: var(--pale);
+  padding: 14px;
+  border-radius: 18px;
+}
+.run-empty h3 {
+  margin: 17px 0 8px;
+  font-size: 17px;
+}
+.run-empty div {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 24px;
+  color: var(--tone);
+}
+.run-head,
+.run-tabs,
+.run-buttons,
+.reevaluate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.run-head {
+  justify-content: space-between;
+  font-size: 16px;
+}
+.run-head button,
+.run-list strong,
+.run-path strong {
+  font-size: 13px;
+  color: var(--tone);
+}
+.run-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 12px 0;
+  background: #f4f8fa;
+  border-radius: 9px;
+}
+.run-facts > div {
+  padding: 0 16px;
+  gap: 3px;
+}
+.run-facts > div + div {
+  border-left: 1px solid var(--line);
+}
+.run-path code {
+  font-size: 11px;
+  color: var(--dim);
+}
+.run-tabs {
+  gap: 3px;
+}
+.run-tabs button {
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-weight: 550;
+  color: #50687c;
+  font-size: 12px;
+}
+.run-tabs select {
+  margin-left: auto;
+  padding: 5px;
+}
+.inputs-view pre {
+  font:
+    12px/1.65 ui-monospace,
+    monospace;
+  overflow: auto;
+  max-height: clamp(145px, 27vh, 255px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 7px 0;
+  background: #f9fbfc;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.run-warn {
+  color: #8c581b;
+  font-size: 12px;
+}
+.run-buttons {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: white;
+  border-top: 1px solid var(--line);
+}
+.calc-work .btn {
+  height: 36px;
+  justify-content: center;
+  font-size: 13px;
+}
+.calc-work button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.scan-table {
+  overflow: auto;
+}
+.scan-table table {
+  width: 100%;
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.scan-table th,
+.scan-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.scan-table th:first-child,
+.scan-table td:first-child {
+  text-align: left;
+}
+.scan-table th {
+  background: #f4f8fa;
+}
+.scan-table p {
+  margin: 5px 0 8px;
+}
+.scan-table .scan-outcome {
+  color: var(--tone);
+  font-weight: 550;
+}
+@media (max-width: 760px) {
+  .calc-work {
+    display: block;
+    overflow: auto;
+  }
+  .calc-side,
+  .run-main {
+    overflow: visible;
+    border: 0;
+    padding: 12px 0;
+  }
+  .run-facts > div {
+    padding: 0 7px;
+  }
+  .run-list {
+    max-height: 200px;
+    overflow: auto;
+  }
+}
+.params .threshold input {
+  width: 85px;
+}
+.params .threshold select {
+  width: auto;
+  min-width: 135px;
+}
+.params .audit pre {
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+}

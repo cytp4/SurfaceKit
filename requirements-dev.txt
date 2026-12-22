@@ -1,0 +1,6 @@
+-r requirements-web.txt
+bcrypt
+packaging
+setuptools
+pytest
+playwright

@@ -1,0 +1,29 @@
+mp-elements_readable_summary.py
+这个 Python 脚本用于从 Materials Project 按给定元素组合、energy_above_hull 和 num_sites 条件批量筛选并下载对应的 POSCAR 结构文件，并按不同元素 group 自动分类保存。
+
+job_info_analyzer_fixed.py
+通过输入集群中的用户名，查询作业运行情况，特别是查看k点，vasp版本，以及真空层大小。
+
+bulk_vasp_symm_scan_modified_v3.py
+可用于在当前目录批量识别 MP 下载的 POSCAR 结构，按对称性生成不同晶格参数扫描的 VASP 输入文件，并可选择自动提交 bulk 优化作业。
+
+kill_jobs_from_submitted_ids.py
+如果作业提交错误，批量删除submitted_job_ids.txt文件中的全部作业
+
+lattice_opt_workflow_menu_input_checked.py
+可用于在当前目录自动分析 bulk 晶格扫描计算的收敛性、提取能量与体积数据并进行 EOS 拟合，同时按对称性生成包含 1.000 基准点的三位小数晶格缩放 VASP 输入文件并可选提交作业。
+
+surface_slabs.py
+该脚本可从 POSCAR 自动生成表面 slab 结构，支持对称性分析、表面与终结面选择、层数控制、普通/旋转/矩阵定义超胞、底层固定，并自动输出 POSCAR、XYZ、CIF 及 VASP 计算输入文件和汇总表。
+
+clusters_generic.py
+这个脚本用于生成多样化的 cluster 候选结构，并可结合当前目录下的 bulk POSCAR 信息进行引导筛选，同时自动为每个候选结构准备 VASP 计算所需的 POSCAR、INCAR、KPOINTS、POTCAR 和 vasp.lsf 文件。
+
+wallpaper-asu.py
+用于从 bulk POSCAR 或已有 surface POSCAR 出发生成和分析 slab 表面结构，支持不同表面、终结面、层数、超胞和固定底层设置；能够判断表面的二维晶格类型，列出可能的 wallpaper groups，并对给定 parent group 输出候选 subgroup 的不等价单元、对称元素和结构信息
+
+surface_symmetry_adsorption_v15.py
+用于从 bulk 或已构建的 surface POSCAR 出发，生成 slab、分析表面二维对称性与 wallpaper groups，并在选定群与不等价区域基础上自动构建表面吸附候选结构。脚本目前支持三种吸附位点生成模式：fixed_spacing 固定间距布点、POSCAR 键长参考 模式下基于参考结构最近邻键长统计来辅助设置位点间距/吸附高度/距离阈值，以及 wyckoff 模式下按高对称特殊点或特殊线生成吸附 seed；后续统一完成对称扩展、PBC 距离筛选、多元素占位枚举、快速查重与结构导出。该脚本适合用于表面吸附结构的系统生成与初步筛选，尤其适用于结合表面平面群对称性研究不同吸附元素、不同覆盖方式和不同超胞下的候选吸附构型。
+功能未全部完成。。。待完善
+必须与surface_symmetry_workflow_special4_fixed_v4.py搭配使用。
+

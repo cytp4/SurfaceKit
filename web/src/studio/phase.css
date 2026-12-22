@@ -1,0 +1,150 @@
+.ac .ph-tabs {
+  width: fit-content;
+  margin-bottom: 16px;
+}
+.ac .ph-grid {
+  grid-template-columns: clamp(290px, 24vw, 360px) minmax(0, 1fr);
+}
+.ph-grid aside {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+.ph-grid fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+}
+.ph-grid fieldset > label,
+.ph-pair label {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  min-width: 0;
+  color: #4d6577;
+}
+.ac .ph-grid :is(select, input:not([type='checkbox'], [type='range'])) {
+  width: 100%;
+  border: 1px solid #d3dfe7;
+  border-radius: 7px;
+  background: white;
+  color: #294357;
+  min-width: 0;
+  padding: 0 9px;
+  font-size: 13px;
+  height: 33px;
+  margin: 0;
+  box-sizing: border-box;
+}
+.ac .ph-grid .ac-items {
+  margin: 8px 0 17px;
+  max-height: 264px;
+}
+.ph-grid .ac-items label {
+  padding: 7px 10px;
+  overflow-wrap: anywhere;
+}
+.ph-grid .ac-items label:has(:checked) {
+  background: #f0faf7;
+  border-color: #aad8d2;
+}
+.ph-grid .ac-items span {
+  min-width: 0;
+}
+.ph-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ph-grid .btn.primary {
+  width: 100%;
+  margin-top: 16px;
+}
+.ph-scroll {
+  overflow-x: auto;
+}
+.ph-main .ph-scroll > svg {
+  display: block;
+  width: 100%;
+  min-width: 590px;
+  max-width: 990px;
+  margin: auto;
+  cursor: crosshair;
+}
+.ph-slider,
+.ph-spans,
+.ph-cuts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.ph-slider {
+  color: var(--tone);
+  background: #eff8f6;
+  padding: 9px 14px;
+  border-radius: 8px;
+}
+.ph-slider input {
+  accent-color: var(--tone);
+  flex: 1;
+  min-width: 80px;
+  cursor: pointer;
+}
+.ph-slider output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ph-caption {
+  margin: 8px 0 18px;
+  overflow-wrap: anywhere;
+}
+.ph-spans {
+  margin-top: 9px;
+}
+.ph-spans button {
+  flex: auto;
+  background: #f6f9fb;
+  border-radius: 4px;
+  border-left: 4px solid;
+  padding: 10px;
+  font-size: 13px;
+  gap: 9px;
+}
+.ph-spans button:hover {
+  background: #ecf4f7;
+}
+.ph-cuts {
+  column-gap: 17px;
+}
+.ph-grid details {
+  margin-top: 12px;
+}
+.ph-grid summary {
+  cursor: pointer;
+  color: var(--tone);
+}
+.ph-grid .ac-origin p {
+  margin-top: 7px;
+  line-height: 1.65;
+}
+.ph-guide {
+  line-height: 2;
+}
+.ph-guide h3 {
+  margin-top: 16px;
+}
+.ph-guide ol {
+  list-style: decimal;
+  padding-left: 20px;
+}
+@media (max-width: 960px) {
+  .ac .ph-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ph-grid aside {
+    max-height: none;
+  }
+}

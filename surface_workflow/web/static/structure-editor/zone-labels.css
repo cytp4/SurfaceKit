@@ -1,0 +1,5 @@
+.bz-labels{position:absolute;inset:0;pointer-events:none}
+.bz-point,.bz-axis{position:absolute;left:0;top:0;padding:2px 4px;border-radius:4px;color:#202d33;font:600 12px/15px 'Segoe UI',sans-serif;pointer-events:auto}
+.bz-point{background:#f5f7f8ee;box-shadow:0 0 0 1px #657a8122}
+.plain-labels .bz-point{background:transparent;box-shadow:none}
+.bz-axis{font-weight:700}

@@ -1,0 +1,109 @@
+.sf-flow {
+  display: grid;
+  gap: 14px;
+  color: #1e364c;
+  font-size: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 72dvh;
+  overflow: auto;
+  padding: 8px 3px;
+}
+.sf-flow p {
+  margin: 0;
+  color: #617689;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.sf-head,
+.sf-note,
+.sf-actions,
+.sf-values,
+.sf-tabs,
+.sf-runs > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.sf-head,
+.sf-note {
+  justify-content: space-between;
+}
+.sf-note {
+  padding: 14px;
+  background: #eff8f6;
+  border-radius: 10px;
+}
+.sf-note p,
+.sf-head > div,
+.sf-runs > div > div {
+  min-width: 150px;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.sf-values span {
+  border: 1px solid #e0e9ef;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: #476175;
+}
+.sf-tabs {
+  padding: 4px;
+  background: #f1f5f8;
+  border-radius: 9px;
+  gap: 5px;
+}
+.sf-tabs button {
+  flex: auto;
+  padding: 7px;
+  border-radius: 6px;
+  justify-content: center;
+  font-size: 13px;
+  color: #536b80;
+}
+.sf-tabs button[aria-pressed='true'] {
+  background: white;
+  color: #007f73;
+  box-shadow: 0 1px 3px #183b521c;
+  font-weight: 600;
+}
+.sf-flow .btn {
+  font-size: 13px;
+  min-height: 34px;
+  padding: 5px 12px;
+  gap: 6px;
+}
+.sf-flow label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.sf-flow select,
+.sf-flow input {
+  min-width: 0;
+  color: #213e52;
+  border: 1px solid #ccdae3;
+  background: white;
+  padding: 8px 10px;
+  border-radius: 7px;
+  max-width: 100%;
+}
+.sf-runs {
+  overflow: auto;
+  max-height: 220px;
+}
+.sf-runs > div {
+  padding: 10px;
+  border-top: 1px solid #e6eef2;
+  font-size: 13px;
+}
+.sf-runs a,
+.sf-runs button {
+  color: #007d71;
+  font-size: 13px;
+}
+.research-task header {
+  overflow-x: auto;
+}

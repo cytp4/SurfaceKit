@@ -1,0 +1,38 @@
+.bulk-parameters{display:grid;gap:12px;padding-block:4px 8px;min-width:0}
+.bulk-parameters .operation-description{margin:0;color:#516b62;line-height:1.55}
+.bulk-parameters .bulk-source-controls{padding:10px;border:1px solid #dbe7e1;border-radius:8px;background:#f7faf8;gap:8px}
+.bulk-source-controls h3{margin:0;color:#234b42;font-size:13px}
+.bulk-source-controls .ant-radio-group{display:flex;flex-wrap:wrap;gap:5px 12px}
+.bulk-source-controls .ant-radio-wrapper{margin-inline-end:0}
+.bulk-source-hint{margin:0;color:#526b62;font-size:11px;line-height:1.55}
+.bulk-selected-path{min-width:0;color:#526b62;font-size:11px;line-height:1.5}
+.bulk-selected-path .bulk-source-path{margin:2px 0 0;color:#244e44;font-size:12px}
+.bulk-scan-locate{display:grid;gap:5px;margin:12px 0 8px}
+.bulk-scan-locate label{color:#234b42;font-weight:600}
+.bulk-parameters .ant-form-item{margin-bottom:0}
+.bulk-parameters .ant-form-item-label>label,.bulk-scales-heading>span{font-size:12px;font-weight:600;color:#244239}
+.bulk-parameters .ant-form-item-extra,.bulk-scales p{font-size:11px;color:#5b7168;min-height:0;margin:3px 0 0}
+.bulk-parameters .ant-input-number,.bulk-parameters .ant-input-number-group-wrapper{width:100%;min-width:0}
+.bulk-numbers-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:5px;width:100%}
+.bulk-scales{display:grid;gap:6px;justify-items:start}
+.bulk-scales-heading{display:flex;align-items:center;justify-content:space-between;width:100%;gap:4px}
+.bulk-scales .bulk-numbers-grid{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
+.bulk-scales .ant-form-item{min-width:0;flex:1}
+.bulk-parameters .ant-collapse-content-box{display:grid;gap:10px}
+.lsf-resource-fields{display:grid;gap:8px}
+.lsf-resource-fields .ant-form-item{margin-bottom:0}
+.lsf-resource-fields .ant-input-number,.lsf-resource-fields .ant-input-number-group-wrapper{width:100%}
+.lsf-resource-fields .ant-form-item-extra{margin-top:3px;min-height:0;color:#5b7168;font-size:11px}
+.lsf-resource-fields .ant-btn-link{padding-inline:2px;height:auto}
+.lsf-allocated-cores{display:block;padding:5px 8px;border-radius:5px;background:#eef6f2;color:#2c5f51;font-size:11px}
+.remote-file-location {
+  display: grid;
+  gap: 5px;
+  margin: 10px 12px 0;
+}
+
+.remote-file-location small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
