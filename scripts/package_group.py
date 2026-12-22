@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import re
@@ -13,7 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "scripts/group"
 BUILD = ROOT / "build/group"
 OUT = ROOT / "releases"
-NAME = "SurfaceKit-0.2.18-Group-1"
+VERSION = "0.2.21"
+NAME = f"SurfaceKit-{VERSION}-Beta-1"
+# The previous distribution can supply immutable third-party files only.
+BASE_ZIP_SHA256 = "e28d44b627d2084b27f957c06655dfad52692293b65690fc8a5e847c247d5812"
+BASE_NPM_SHA256 = "7440c34f914b8e436b5adc9e410c5305e5bcb21ca544fdaaa02d1451425d1cfd"
 SERVER = "SurfaceKit-Server-Linux-x64-py314-Group-1"
 BINARIES = {
     "macosx_11_0_arm64": "mac-arm64",
@@ -60,15 +65,39 @@ def notices():
     return "\n\n-----\n".join(sections).encode()
 
 
-def desktop():
-    for file in ("Start.command", "Start.cmd", "launch.py", "先读我.txt"):
-        data = read(SRC / file)
-        if file.endswith(".cmd"):
-            data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-        yield file, data
+def bootstrap_files(archive):
+    if archive:
+        payload = archive.read_bytes()
+        if sha(payload) != BASE_ZIP_SHA256:
+            raise ValueError("Unexpected bootstrap archive")
+        if sha(read(ROOT / "web/package-lock.json")) != BASE_NPM_SHA256:
+            raise ValueError("Frontend dependencies changed. Regenerate licenses.")
+        with ZipFile(BytesIO(payload)) as base:
+            names = ["requirements.lock", "intel.lock", "licenses/frontend.txt",
+                     "licenses/uv-0.13.16/LICENSE-MIT", "licenses/uv-0.13.16/LICENSE-APACHE"]
+            for platform in BINARIES.values():
+                exe = "uv.exe" if platform == "windows-x64" else "uv"
+                names.append(f"tools/{platform}/{exe}")
+            for name in names:
+                yield name, base.read("SurfaceKit-0.2.16-Group-1/" + name)
+        return
     for name in ("requirements.lock", "intel.lock"):
         yield name, read(BUILD / name)
     yield "licenses/frontend.txt", notices()
+    yield from uv_tools()
+
+
+def desktop(archive=None):
+    if f"'studio_version':'{VERSION}'" not in read(ROOT / "surface_workflow/web/app.py").decode():
+        raise ValueError("Studio and package versions do not match")
+    for file in ("Start.command", "Start.cmd", "launch.py", "先读我.txt"):
+        data = read(SRC / file)
+        if file == "先读我.txt":
+            data = b"\xef\xbb\xbf" + data
+        if file.endswith(".cmd"):
+            data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        yield file, data
+    yield from bootstrap_files(archive)
     for filename in sorted(LEGACY_SCRIPTS.values()):
         yield filename, read(ROOT / filename)
     pkg = ROOT / "surface_workflow"
@@ -114,6 +143,13 @@ def desktop():
     for key in (b"Studio-", b"StructureDesk-", b"main-", b"JobCenter-", b"AnalysisCenter-", b"Materials-"):
         if not any(n.startswith(key) and n.endswith(b".js") for n in assets):
             raise ValueError(f"Missing lazy bundle: {key}")
+    # Vite can emit a placeholder containing just a newline for React.
+    for target in (static / "assets").iterdir():
+        if target.name.encode() not in assets and read(target).strip():
+            raise ValueError(f"Unreferenced static asset: {target.name}")
+
+
+def uv_tools():
     hashes = {
         u["filename"]: u["digests"]["sha256"]
         for u in json.loads(read(BUILD / "uv.json"))["urls"]
@@ -202,6 +238,8 @@ def pack(name, entries):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bootstrap", type=Path,
+                        help="Reuse only checked tools, dependency locks and licenses from the 0.2.16 beta ZIP")
     parser.add_argument(
         "--server",
         action="store_true",
@@ -209,6 +247,6 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
-    pack(NAME, desktop())
+    pack(NAME, desktop(args.bootstrap.resolve() if args.bootstrap else None))
     if args.server:
         pack(SERVER, server())

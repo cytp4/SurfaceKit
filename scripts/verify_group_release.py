@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import struct
 from pathlib import Path
 import os
 import signal
@@ -131,9 +132,19 @@ def verify_structure_start(page, context):
 
 
 def verify(release, python):
-    for line in (release / "SHA256SUMS.txt").read_text().splitlines():
+    from .package_group import VERSION
+    for line in (release / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines():
         h, name = line.split("  ", 1)
         assert hashlib.sha256((release / name).read_bytes()).hexdigest() == h, name
+    cmd = (release / "Start.cmd").read_bytes()
+    assert b"\n" not in cmd.replace(b"\r\n", b"")
+    assert b"chcp 65001" in cmd and b"pushd \"%~dp0\"" in cmd
+    assert 'python -IB launch.py "tools\\windows-x64\\uv.exe"' in cmd.decode("utf-8")
+    exe = (release / "tools/windows-x64/uv.exe").read_bytes()
+    offset = struct.unpack_from("<I", exe, 60)[0]
+    assert exe[:2] == b"MZ" and exe[offset:offset+6] == b"PE\x00\x00\x64\x86"
+    for launcher in ["Start.cmd", "Start.command", "先读我.txt"]:
+        assert VERSION in (release / launcher).read_text(encoding="utf-8-sig")
     with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
         # A project and its child task each have their own card.
@@ -144,6 +155,8 @@ def verify(release, python):
                 page.goto(url)
                 expect(page.locator(".sample")).to_have_count(3, timeout=25000)
                 assert "#" not in page.url
+                health = context.request.get(page.url + "api/health").json()
+                assert health["studio_version"] == VERSION
                 for endpoint in ["servers", "projects"]:
                     assert (
                         context.request.get(page.url + "api/" + endpoint).json() == []
@@ -180,6 +193,24 @@ def verify(release, python):
                 if name == "desk":
                     from .verify_structure_desk import exercise
                     exercise(page, context)
+                    with context.expect_page() as opened:
+                        page.get_by_text("结构工作台", exact=True).click()
+                    desk = opened.value
+                    expect(desk.locator(".surface-kind")).to_contain_text("体相", timeout=20000)
+                    for action in ["构建 Slab", "生成 Slab", "在此表面添加吸附", "推荐吸附位点"]:
+                        desk.get_by_text(action, exact=True).first.click()
+                    choices = desk.locator(".surface-candidates button")
+                    expect(choices).to_have_count(4, timeout=20000)
+                    for site in ["FCC", "HCP"]:
+                        choice = choices.filter(has_text=site)
+                        choice.click()
+                        expect(choice).to_have_attribute("aria-pressed", "true")
+                        expect(desk.locator(".crystal-caption")).to_contain_text("13 个原子")
+                    desk.get_by_text("编辑", exact=True).first.click()
+                    desk.get_by_text("返回建模", exact=True).first.click()
+                    expect(choices.filter(has_text="HCP")).to_have_attribute("aria-pressed", "true")
+                    expect(desk.frame_locator("iframe").first.locator("#metric-atoms")).to_have_text("13")
+                    print("Three-layer Ag(111) + P and modeling panel return verified")
                 if name == "second" and not count:
                     verify_structure_start(page, context)
                 if count and name == "first":

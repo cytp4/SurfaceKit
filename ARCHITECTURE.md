@@ -104,7 +104,7 @@ TMPDIR=/private/tmp PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring build/r
 
 ## 在其他电脑配置
 
-组内成员使用 releases 目录的 SurfaceKit-0.2.18-Group-1.zip，按包内说明启动。脚本位于 scripts/group，运行时数据存储在 ~/.surfacekit-group 或 Windows 的 %LOCALAPPDATA%/SurfaceKitGroup。桌面服务仅绑定 127.0.0.1:8790。首启使用 uv 和校验过的依赖，Intel Mac 单独解析版本。
+组内成员使用 releases 目录的 SurfaceKit-0.2.21-Beta-1.zip，按包内说明启动。脚本位于 scripts/group，运行时数据存储在 ~/.surfacekit-group 或 Windows 的 %LOCALAPPDATA%/SurfaceKitGroup。桌面服务仅绑定 127.0.0.1:8790。首启使用 uv 和校验过的依赖，Intel Mac 单独解析版本。
 
 维护者从项目根目录执行以下命令。打包前先构建网页，保留当前 web/node_modules 供生成第三方许可清单。build/group/uv 需要 uv 0.13.16 的四个 PyPI wheel 和上层目录的 uv.json 发布元数据。requirements.lock 和 intel.lock 在 build/group 下，由 uv pip compile 从 requirements-web.txt 生成，指定 Python 3.12、--only-binary :all:、--generate-hashes 和 --no-header。前者使用 --universal，后者指定 --python-platform x86_64-apple-darwin。原始锁定文件也保存在桌面 ZIP 中。
 
@@ -112,8 +112,12 @@ TMPDIR=/private/tmp PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring build/r
 build/runtime/bin/python -m scripts.package_group
 # 可选的 Linux 配套包还需要 build/round18/pinned.txt 和匹配的 wheels 目录
 build/runtime/bin/python -m scripts.package_group --server
-(cd releases && shasum -a 256 -c *Group-1.sha256)
+(cd releases && shasum -a 256 -c SurfaceKit-0.2.21-Beta-1.sha256)
 ```
+
+依赖保持不变时，可执行 `python -m scripts.package_group --bootstrap /path/to/SurfaceKit-0.2.16-beta.zip`。该路径校验旧包和 npm 锁定文件的 SHA-256，仅复用指定的 uv 程序、第三方许可证和 Python 依赖锁。应用代码、启动脚本、说明和静态资源取自当前工作区。若依赖有变化，需按上文重新生成。桌面包不附带服务器离线环境。
+
+跨平台依赖检查使用 `uv pip install --python-version 3.12 --python-platform x86_64-pc-windows-msvc --target build/cross-windows --only-binary :all: --require-hashes --strict -r requirements.lock`，在解压目录中运行。Intel Mac 使用 x86_64-apple-darwin、单独的目标目录及 intel.lock。该检查验证目标依赖的可用性和完整性，仍需分别在目标系统试用。
 
 解压到新目录后可用 Start.command --check 加测试目录的绝对路径，显式指定自检虚拟环境位置。用 build/runtime/bin/python -m scripts.verify_group_release 解压后的应用目录 测试虚拟环境的Python路径 执行浏览器隔离验收。脚本核对包内文件摘要，使用临时用户目录和随机本机端口，不连接远程服务器。
 
