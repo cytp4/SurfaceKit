@@ -261,6 +261,7 @@ def create_app(state_dir=None,token=None,public_host=None,*,desktop_local=False,
     async def ssh_credential(id:str,request:Request):
         profile=store.get('server',id);body=await request.json()
         updated=store.put('server',credentials(profile,body))
+        executor.credentials_saved(updated)
         directory_sessions.invalidate(id)
         return {'saved':True,'persistent':updated['remember_credentials'],'server':updated}
 

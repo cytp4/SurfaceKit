@@ -8,6 +8,11 @@ import uuid
 from contextlib import contextmanager
 
 
+def server_endpoint(profile):
+    return (profile.get('host', '').lower(), profile.get('port', 22),
+            profile.get('username'), profile.get('jump_id') or None)
+
+
 class Store:
     def __init__(self,directory):
         self.root=Path(directory).resolve();self.root.mkdir(parents=True,exist_ok=True)
@@ -28,18 +33,14 @@ class Store:
 
     def register_server(self, data, initialize):
         """Serialize matching and creation across tabs and local app instances."""
-        def endpoint(profile):
-            return (profile.get('host', '').lower(), profile.get('port', 22),
-                    profile.get('username'), profile.get('jump_id') or None)
-
         with self.connect() as con:
             con.execute('BEGIN IMMEDIATE')
             rows = con.execute("SELECT data FROM objects WHERE kind='server' ORDER BY updated DESC")
-            target = endpoint(data)
+            target = server_endpoint(data)
             found = False
             for (raw,) in rows:
                 existing = json.loads(raw)
-                if endpoint(existing) != target:
+                if server_endpoint(existing) != target:
                     continue
                 found = True
                 if (existing.get('host_key') or '').strip() == data['host_key'].strip():
