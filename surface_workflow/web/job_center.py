@@ -34,6 +34,11 @@ ACTIVE = {
     'USUSP': 'suspended',
     'SSUSP': 'suspended',
 }
+# ZBRENT is also the normal VASP line-search routine. Only associate an
+# error with it on the same line. Keep standalone markers in short crash logs.
+ZBRENT_ERROR = re.compile(
+    r'\bZBRENT\b[^\r\n]*\b(?:FATAL|ERROR|FAILED|FAILURE|ABORT(?:ED|ING)?)\b'
+)
 ERRORS = [
     ('ZBRENT', '离子步线搜索失败。检查结构和离子步长，核对电子收敛。'),
     ('BRMIX', '电荷混合异常。检查初始磁矩和电子迭代设置。'),
@@ -95,14 +100,23 @@ def progress(folder, atoms, details=False):
         r'energy\(sigma->0\)\s*=\s*(' + FLOAT + ')', out
     )
     text = (out + '\n' + log).upper()
-    issues = [dict(code=k, advice=v) for k, v in ERRORS if k in text]
+    finished = 'GENERAL TIMING AND ACCOUNTING' in text or '</modeling>' in xml
+    accuracy = 'REACHED REQUIRED ACCURACY' in text
+    issues = []
+    for code, advice in ERRORS:
+        if code not in text:
+            continue
+        if code == 'ZBRENT' and not ZBRENT_ERROR.search(text):
+            if finished or accuracy or not re.search(r'(?m)^[ \t]*ZBRENT[ \t\r]*$', text):
+                continue
+        issues.append(dict(code=code, advice=advice))
     result = dict(
         ionic=energies[-1][0] if energies else None,
         electronic=int(electronic[-1]) if electronic else None,
         energy=_number(e0[-1]) if e0 else None,
         issues=issues,
-        accuracy='REACHED REQUIRED ACCURACY' in text,
-        finished='GENERAL TIMING AND ACCOUNTING' in text or '</modeling>' in xml,
+        accuracy=accuracy,
+        finished=finished,
         incomplete_xml=bool(xml.strip() and '</modeling>' not in xml),
         output=bool(osz or out or log or xml),
     )

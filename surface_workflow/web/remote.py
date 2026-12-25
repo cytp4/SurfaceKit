@@ -1,5 +1,6 @@
 from __future__ import annotations
 import asyncio
+from collections import defaultdict
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -7,6 +8,7 @@ import shlex
 import socket
 import errno
 from . import bridge
+from .storage import server_endpoint
 
 
 def private_key_path(value):
@@ -85,8 +87,37 @@ async def run_bridge(connection, python, request):
 
 
 class Executor:
-    def __init__(self,store,secrets):self.store=store;self.secrets=secrets
-    async def connect(self,profile):
+    def __init__(self, store, secrets):
+        self.store = store
+        self.secrets = secrets
+        self._login_locks = defaultdict(asyncio.Lock)
+        self._resumed_profiles = {}
+
+    def credentials_saved(self, profile):
+        # Keep old aliases with stale credentials paused after an explicit edit.
+        resumed = self._resumed_profiles.get(server_endpoint(profile))
+        if resumed is not None:
+            resumed.add(profile['id'])
+
+    async def connect(self, profile):
+        import asyncssh
+        endpoint = server_endpoint(profile)
+        name = profile.get('name') or profile['host']
+        # Concurrent tabs and refresh timers must not all try a rejected login.
+        # Serialize the handshake only. Commands run outside this lock.
+        async with self._login_locks[endpoint]:
+            resumed = self._resumed_profiles.get(endpoint)
+            if resumed is not None and profile['id'] not in resumed:
+                raise ValueError(f"已暂停「{name}」的 SSH 登录，请核对并保存「登录设置」。")
+            try:
+                return await self._connect(profile)
+            except asyncssh.PermissionDenied as exc:
+                self._resumed_profiles[endpoint] = set()
+                raise ValueError(
+                    f"「{name}」SSH 身份验证失败，已暂停登录以免锁定账号。请核对并保存「登录设置」。"
+                ) from exc
+
+    async def _connect(self,profile):
         import asyncssh
         if not profile.get('host_key'):raise ValueError('Verify and pin the SSH host key first')
         options=dict(host=profile['host'],port=profile.get('port',22),username=profile['username'],
@@ -96,6 +127,8 @@ class Executor:
                      passphrase=self.secrets.get('ssh-passphrase:'+profile['id']))
         mode = profile.get('auth_mode', 'auto')
         if mode == 'password':
+            if not options['password']:
+                raise ValueError('缺少 SSH 密码，请先在「登录设置」中填写并保存。')
             options.update(client_keys=None, agent_path=None, preferred_auth=['keyboard-interactive', 'password'])
         elif mode == 'key':
             options.update(client_keys=[private_key_path(profile['key_path'])], agent_path=None,

@@ -249,17 +249,19 @@ def create_app(state_dir=None,token=None,public_host=None,*,desktop_local=False,
 
     @app.post('/api/servers')
     def server(body:Server):
-        if not body.host_key:raise ValueError('Scan, verify and pin a host key before saving')
+        if not body.host_key.strip():raise ValueError('Scan, verify and pin a host key before saving')
         if body.jump_id:store.get('server',body.jump_id)
         data=body.model_dump(exclude={'password','passphrase','persist'})
-        import uuid
-        data['id']=uuid.uuid4().hex
-        return store.put('server',credentials(data,body.model_dump()))
+        profile, created = store.register_server(data, lambda new: credentials(new, body.model_dump()))
+        if not created:
+            return {**profile, 'already_saved': True}
+        return profile
 
     @app.post('/api/servers/{id}/credential')
     async def ssh_credential(id:str,request:Request):
         profile=store.get('server',id);body=await request.json()
         updated=store.put('server',credentials(profile,body))
+        executor.credentials_saved(updated)
         directory_sessions.invalidate(id)
         return {'saved':True,'persistent':updated['remember_credentials'],'server':updated}
 
