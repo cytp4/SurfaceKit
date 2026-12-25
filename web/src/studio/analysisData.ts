@@ -1,5 +1,6 @@
+import type { JobStatus } from './jobStatus';
 export type Key = { task: string; run: string; index: number; token: string };
-export type Entry = {
+export type Entry = JobStatus & {
   key: Key;
   project: string;
   project_id: string;
@@ -11,7 +12,7 @@ export type Entry = {
   kind?: string;
   label: string;
   points: number;
-  state: string;
+  scheduler?: string | null;
   created: number;
   job_id: string;
   path: string;

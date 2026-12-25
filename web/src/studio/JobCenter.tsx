@@ -19,25 +19,19 @@ import type { Server } from '../ServerSettings';
 import RemoteJobs from '../RemoteJobs';
 import type { Space } from './Research';
 import { Brand } from './Shared';
+import { displayState, jobLabels as labels, type JobStatus, type ResultState } from './jobStatus';
 import './jobCenter.css';
 
 type Key = { task: string; run: string; index: number; token: string };
-const labels = {
-  running: '运行中',
-  pending: '排队中',
-  suspended: '已挂起',
-  stopping: '终止待确认',
-  failed: '异常退出',
-  alert: '异常提示',
-  unknown: '待核对',
-  missing: '目录缺失',
-  ready: '已准备',
-  simulation: '模拟提交',
-  ended: '调度结束',
-  output: '已有输出',
+const resultColors: Record<ResultState, string> = {
+  converged: '#087b52',
+  completed: '#2866b0',
+  unconverged: '#b55406',
+  failed: '#bd3434',
+  unverified: '#58697a',
 };
 type State = keyof typeof labels;
-type Job = {
+type Job = JobStatus & {
   key: Key;
   space: string;
   project: string;
@@ -56,7 +50,7 @@ type Job = {
   cores: number;
   nodes?: number;
   job_id: string;
-  state: State;
+  result_reason?: string;
   scheduler?: string;
   receipt: string;
   applied?: number;
@@ -108,16 +102,16 @@ const groups = [
   { name: '全部作业', icon: DatabaseOutlined, states: [], color: '#395977' },
   { name: '运行中', icon: PlayCircleOutlined, states: ['running'], color: '#008979' },
   { name: '排队中', icon: ClockCircleOutlined, states: ['pending'], color: '#bb760c' },
-  { name: '已结束 / 有输出', icon: CheckCircleOutlined, states: ['ended', 'output'], color: '#4373b6' },
+  { name: '已收敛 / 已完成', icon: CheckCircleOutlined, states: ['converged', 'completed'], color: '#4373b6' },
   {
     name: '需关注',
     icon: WarningOutlined,
-    states: ['suspended', 'stopping', 'failed', 'alert', 'unknown', 'missing'],
+    states: ['suspended', 'stopping', 'unconverged', 'failed', 'unverified'],
     color: '#bf5e48',
   },
   { name: '准备 / 模拟', icon: ExperimentOutlined, states: ['ready', 'simulation'], color: '#7a6999' },
 ];
-const group = (r: Job) => groups.findIndex((g) => g.states.includes(r.state));
+const group = (r: Job) => groups.findIndex((g) => g.states.includes(displayState(r)));
 const id = (r: Job) => [r.space, r.key.task, r.key.run, r.key.index].join('/');
 const projectId = (r: Job) => r.space + '/' + r.project_id;
 const type = (r: Job) => categories[r.kind || r.scan] || r.profile;
@@ -141,15 +135,15 @@ const demoRows = (): Detail[] => {
     ['running', 'P₂ 双原子吸附', 'Ag16P2', '吸附结构弛豫', 'RUN', ''],
     ['pending', 'Ag(111) 表面', 'Ag16', '表面弛豫', 'PEND', ''],
     ['failed', 'P₄ 自由团簇', 'P4', '团簇弛豫', 'EXIT', ''],
-    ['ended', 'Ag 体相', 'Ag4', '体相静态能量', 'DONE', ''],
-    ['ended', 'Ag 体相', 'Ag4', '体相静态能量', 'DONE', ''],
-    ['ended', 'Ag 体相', 'Ag4', '体相静态能量', 'DONE', ''],
+    ['completed', 'Ag 体相', 'Ag4', '体相静态能量', 'DONE', ''],
+    ['completed', 'Ag 体相', 'Ag4', '体相静态能量', 'DONE', ''],
+    ['completed', 'Ag 体相', 'Ag4', '体相静态能量', 'DONE', ''],
     ['ready', 'Ag(111) 真空扫描', 'Ag16', '表面静态能量', '', 'vacuum'],
     ['simulation', 'P₄ / Ag(111)', 'Ag16P4', '吸附结构弛豫', '', ''],
   ];
   return list.map(([state, task, formula, profile, scheduler, kind], i) => {
     const scan = i >= 3 && i <= 5;
-    const steps = i === 0 ? 18 : state === 'ended' ? 1 : i === 2 ? 6 : 0;
+    const steps = i === 0 ? 18 : state === 'completed' ? 1 : i === 2 ? 6 : 0;
     const energies = Array.from({ length: steps }, (_, j) => [
       j + 1,
       -(i === 0 ? 54.9 : 11.23) + Math.exp(-j / 4) * 1.5 + Math.sin(j) * 0.018 - i * 0.001,
@@ -176,7 +170,9 @@ const demoRows = (): Detail[] => {
       queue: i === 0 ? 'mem128' : 'mem64',
       cores: i === 0 ? 48 : 24,
       job_id: scheduler ? '示例 ' + (1086 - i) : '',
-      state,
+      state: state === 'completed' ? 'ended' : state,
+      result_state: state === 'completed' || state === 'failed' ? state : null,
+      result_reason: state === 'completed' ? '静态计算正常结束，已读到最终能量。' : undefined,
       scheduler,
       receipt: scheduler ? 'submitted' : i === 6 ? 'prepared' : 'dry_run',
       path: '示例 / ' + task + (scan ? ' / point-0' + (i - 2) : ''),
@@ -195,7 +191,7 @@ const demoRows = (): Detail[] => {
       can_retry: false,
       fingerprint: '',
       structure: '',
-      finished: state === 'ended',
+      finished: state === 'completed',
       output: !!steps,
     };
   });
@@ -242,11 +238,11 @@ function Trend({ values }: { values: number[][] }) {
   );
 }
 function Badge({ r }: { r: Job }) {
-  const color = groups[group(r)]?.color;
+  const color = r.result_state ? resultColors[r.result_state] : groups[group(r)]?.color;
   return (
     <span className="jc-badge" style={{ color, backgroundColor: color + '10' }}>
       <i />
-      {labels[r.state]}
+      {labels[displayState(r)]}
     </span>
   );
 }
@@ -316,7 +312,8 @@ function Inspector({
           {r.cores} 核
         </small>
         <span>
-          {r.job_id || '尚无作业号'}　{r.scheduler || receipts[r.receipt] || r.receipt}
+          {r.job_id || '尚无作业号'}　{receipts[r.receipt] || r.receipt}
+          {r.job_id && <small>LSF 调度 · {r.scheduler || '无当前记录'}</small>}
         </span>
       </div>
       {warning && <Alert type="warning" message={warning} />}
@@ -352,11 +349,9 @@ function Inspector({
       {r.issues.map((t) => (
         <Alert key={t.code} type="warning" message={t.code} description={t.advice} />
       ))}
-      {r.incomplete_xml && <p className="jc-note">vasprun.xml 尚未写完，数据仅供监控。</p>}
-      {(r.finished || r.accuracy || r.state === 'ended') && (
-        <p className="jc-note">
-          {r.accuracy ? '输出中出现达到精度标记。' : ''}请在计算记录中核对收敛情况和结果完整性。
-        </p>
+      {r.result_reason && <p className="jc-note">{r.result_reason}</p>}
+      {r.incomplete_xml && !r.result_reason && (
+        <p className="jc-note">vasprun.xml 尚未写完，数据仅供监控。</p>
       )}
       {r.applied && <p>结果已写入 V{r.applied}</p>}
       {d?.reason && <p>{d.reason}</p>}
@@ -572,12 +567,12 @@ export default function JobCenter() {
       (!run || r.key.run === run) &&
       (!project || projectId(r) === project) &&
       (!kind || type(r) === kind) &&
-      [r.task, r.title, r.label, r.project, r.formula, r.job_id, r.queue, r.path, r.profile, type(r)]
+      [r.task, r.title, r.label, r.project, r.formula, r.job_id, r.queue, r.path, r.profile, type(r), r.scheduler, labels[displayState(r)]]
         .join(' ')
         .toLowerCase()
         .includes(text.trim().toLowerCase()),
   );
-  const filtered = match.filter((r) => (!tab || group(r) === tab) && (!status || r.state === status));
+  const filtered = match.filter((r) => (!tab || group(r) === tab) && (!status || displayState(r) === status));
   const current = Math.min(page, Math.max(0, Math.ceil(filtered.length / pageSize) - 1));
   const entries = filtered.slice(current * pageSize, (current + 1) * pageSize);
   const row = entries.find((r) => id(r) === selected) ?? entries[0];
@@ -936,7 +931,7 @@ export default function JobCenter() {
                         <th>任务与版本</th>
                         <th>计算 / 测试点</th>
                         <th>作业号 / 队列</th>
-                        <th>状态</th>
+                        <th>计算状态 / 调度</th>
                         <th>离子步</th>
                         <th>准备时间</th>
                       </tr>
@@ -997,6 +992,7 @@ export default function JobCenter() {
                           </td>
                           <td>
                             <Badge r={r} />
+                            {r.job_id && <small>LSF · {r.scheduler || '无当前记录'}</small>}
                             <small className="jc-mobile">{r.job_id || '—'}</small>
                           </td>
                           <td>{r.ionic ?? '—'}</td>

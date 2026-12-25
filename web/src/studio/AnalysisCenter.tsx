@@ -1,3 +1,4 @@
+import { displayState, jobLabels } from './jobStatus';
 import { useEffect, useState } from 'react';
 import { Alert, Spin } from 'antd';
 import {
@@ -38,28 +39,16 @@ const params = new URLSearchParams(location.search);
 const token = (row: Entry | Result) => row.key.token;
 const type = (r: Entry) => r.kind || r.scan;
 const comparable = (r: Entry) => ['single', 'sites', 'patterns'].includes(type(r));
+const preferred = (r: Entry) =>
+  r.result_state ? ['converged', 'completed'].includes(r.result_state) : ['ended', 'output'].includes(r.state);
 const batch = (r: Entry) => r.scan !== 'single';
-const states: Record<string, string> = {
-  simulation: '模拟',
-  running: '运行中',
-  pending: '排队',
-  ready: '待计算',
-  ended: '调度结束',
-  output: '有输出',
-  failed: '异常退出',
-  alert: '需关注',
-  missing: '缺失',
-  unknown: '待核对',
-  suspended: '挂起',
-  stopping: '终止待确认',
-};
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 type Mode = 'compare' | 'scan';
 function initial(rows: Entry[], mode: Mode, seed?: Entry) {
   const candidates = rows.filter(mode === 'compare' ? comparable : batch);
   const start =
     (seed && candidates.includes(seed) ? seed : null) ??
-    candidates.find((r) => ['ended', 'output'].includes(r.state)) ??
+    candidates.find(preferred) ??
     candidates[0];
   if (!start) return [];
   if (mode === 'scan')
@@ -72,7 +61,7 @@ function initial(rows: Entry[], mode: Mode, seed?: Entry) {
         r.project_id === start.project_id &&
         r.formula === start.formula &&
         r.profile === start.profile &&
-        ['ended', 'output'].includes(r.state),
+        preferred(r),
     ),
   ].slice(0, 8);
 }
@@ -586,7 +575,7 @@ function Workspace({ space, directory, refresh }: { space: string; directory: st
                       {mode === 'compare'
                         ? space === 'offline'
                           ? '示例'
-                          : states[r.state] || r.state
+                          : jobLabels[displayState(r)]
                         : r.points + ' 个点'}
                       {r.job_id && mode === 'compare' ? ' · ' + r.job_id : ''}
                       {space !== 'offline' &&

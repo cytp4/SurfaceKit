@@ -206,6 +206,56 @@ class CenterTest(unittest.TestCase):
             row = self.rows()[0]
             self.assertEqual(row['state'], 'alert')
             self.assertEqual([item['code'] for item in row['issues']], [code])
+            self.assertEqual(row['result_state'], 'failed')
+
+    def test_relaxation_result_survives_queue_expiry_and_last_step(self):
+        self.prepare()
+        limit = self.rows()[0]['nsw']
+        (self.work / 'OSZICAR').write_text(f'{limit} F= -12 E0= -12.5\n')
+        (self.work / 'OUTCAR').write_text(
+            'ZBRENT: interpolating\nreached required accuracy\nGeneral timing and accounting\n'
+        )
+        self.assertIsNone(self.rows()[0]['result_state'])
+        for scheduler in ('DONE', None):
+            if scheduler:
+                self.status['112'] = (scheduler, 'fixture', str(self.work))
+            else:
+                self.status.clear()
+            rows = self.rows()
+            for row in (rows[0], self.call('detail', rows)['row']):
+                self.assertEqual(row['scheduler'], scheduler)
+                self.assertEqual(row['result_state'], 'converged')
+                self.assertEqual(row['issues'], [])
+        self.status['112'] = ('EXIT', 'fixture', str(self.work))
+        self.assertEqual(self.rows()[0]['result_state'], 'failed')
+
+    def test_static_completion_requires_output_and_energy(self):
+        record = self.prepare(batch=True)
+        work = self.work / record['cases'][0]['name']
+        self.status['112'] = ('DONE', 'fixture', str(work))
+        self.assertEqual(self.rows()[0]['result_state'], 'unverified')
+        (work / 'OUTCAR').write_text('General timing and accounting\n')
+        self.assertEqual(self.rows()[0]['result_state'], 'unverified')
+        (work / 'OSZICAR').write_text('1 F= -1 E0= -1.2\n')
+        for scheduler in ('DONE', None):
+            if scheduler is None:
+                self.status.clear()
+            row = self.rows()[0]
+            self.assertEqual(row['result_state'], 'completed')
+            self.assertEqual(self.call('detail', [row])['row']['result_state'], 'completed')
+        (work / 'vasprun.xml').write_text('<modeling>')
+        self.assertEqual(self.rows()[0]['result_state'], 'unverified')
+        (work / 'vasprun.xml').write_text('<modeling></modeling>')
+        (work / 'cal.out').write_text('The electronic self-consistency was not achieved')
+        self.assertEqual(self.rows()[0]['result_state'], 'unconverged')
+
+    def test_partial_relaxation_does_not_imply_success_or_exhaustion(self):
+        self.prepare()
+        self.status['112'] = ('DONE', 'fixture', str(self.work))
+        (self.work / 'OSZICAR').write_text('1 F= -1 E0= -1.2\n')
+        for out in ('', 'reached required accuracy', 'General timing and accounting'):
+            (self.work / 'OUTCAR').write_text(out)
+            self.assertEqual(self.rows()[0]['result_state'], 'unverified')
 
     def test_done_is_not_ionic_convergence(self):
         self.prepare()
@@ -216,6 +266,7 @@ class CenterTest(unittest.TestCase):
         row = self.rows()[0]
         self.assertEqual(row['state'], 'alert')
         self.assertEqual(row['issues'][0]['code'], 'NSW')
+        self.assertEqual(row['result_state'], 'unconverged')
         (self.work / 'OUTCAR').write_text('reached required accuracy')
         self.assertEqual(self.rows()[0]['state'], 'ended')
 

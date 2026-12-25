@@ -1,3 +1,4 @@
+import { displayState, jobLabels } from './jobStatus';
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Spin } from 'antd';
 import {
@@ -33,20 +34,6 @@ export function analysisLink(space: string, task: string, version: number, run?:
     })
   );
 }
-const states: Record<string, string> = {
-  running: '运行中',
-  pending: '排队中',
-  suspended: '挂起',
-  stopping: '终止待确认',
-  failed: '异常退出',
-  alert: '需关注',
-  unknown: '待核对',
-  missing: '目录缺失',
-  ready: '待提交',
-  simulation: '模拟回执',
-  ended: '调度结束',
-  output: '有输出',
-};
 const explain = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function StudyFlow({
@@ -219,7 +206,7 @@ export function StudyFlow({
               <div className="sf-runs">
                 {Array.from(groups, ([run, batch]) => {
                   const r = batch[0];
-                  const statesSeen = Array.from(new Set(batch.map((a) => states[a.state] ?? a.state)));
+                  const statesSeen = Array.from(new Set(batch.map((a) => jobLabels[displayState(a)])));
                   return (
                     <div key={run}>
                       <div>
