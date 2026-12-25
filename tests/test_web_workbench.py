@@ -221,24 +221,29 @@ class AgentProtocolTests(unittest.IsolatedAsyncioTestCase):
 
 
 class SSHProtocolTests(unittest.IsolatedAsyncioTestCase):
-    async def test_refused_port_identifies_network_stage_and_actual_target(self):
-        import socket
+    async def test_scan_network_errors_identify_stage_and_actual_target(self):
         from httpx import ASGITransport, AsyncClient
-        # Keep an ephemeral port reserved without listening, so the real TCP
-        # connection fails before any SSH authentication can occur.
-        with tempfile.TemporaryDirectory() as tmp, socket.socket() as reserved:
-            reserved.bind(('127.0.0.1', 0))
-            port = reserved.getsockname()[1]
+        # An unused loopback port can time out or reject connections depending
+        # on the OS. Exercise each outcome at the SSH transport boundary.
+        target = {'host': '127.0.0.1', 'port': 2202}
+        cases = [
+            (ConnectionRefusedError(), '连接被拒绝', '尚未开始用户名和密码验证'),
+            (TimeoutError(), '网络连接超时', '尚未完成 SSH 登录'),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
             app = create_app(Path(tmp), 'test-token')
             async with AsyncClient(transport=ASGITransport(app=app), base_url='http://localhost',
                                    headers={'Authorization':'Bearer test-token'}) as client:
-                response = await client.post('/api/servers/scan-key', json={'host':'127.0.0.1', 'port':port})
-            self.assertEqual(response.status_code, 400, response.text)
-            detail = response.json()['detail']
-            self.assertIn('127.0.0.1', detail)
-            self.assertIn(str(port), detail)
-            self.assertIn('连接被拒绝', detail)
-            self.assertIn('尚未开始用户名和密码验证', detail)
+                for error, reason, stage in cases:
+                    with self.subTest(reason=reason), patch('asyncssh.get_server_host_key', side_effect=error) as scan:
+                        response = await client.post('/api/servers/scan-key', json=target)
+                        scan.assert_awaited_once_with(target['host'], target['port'], tunnel=None)
+                        self.assertEqual(response.status_code, 400, response.text)
+                        detail = response.json()['detail']
+                        self.assertIn(target['host'], detail)
+                        self.assertIn(str(target['port']), detail)
+                        self.assertIn(reason, detail)
+                        self.assertIn(stage, detail)
 
     async def test_remember_existing_ssh_password_and_turn_it_off(self):
         import asyncssh

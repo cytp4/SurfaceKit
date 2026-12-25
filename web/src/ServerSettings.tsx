@@ -6,7 +6,7 @@ type AuthMode = 'auto' | 'password' | 'key';
 export type Server = {
   id: string; name: string; host: string; port: number; username: string;
   python?: string; key_path?: string; auth_mode?: AuthMode; jump_id?: string;
-  remember_credentials?: boolean;
+  remember_credentials?: boolean; host_key?: string;
   default_project_root?: string;
 };
 type Fields = Partial<Server> & {password?: string; passphrase?: string; persist?: boolean};
@@ -14,6 +14,12 @@ type HostKey = {host_key: string; fingerprint: string; algorithm?: string};
 type RuntimeCandidate = {python: string; runtime_id: string};
 const initial = {port: 22, python: 'python3', auth_mode: 'password', persist: false} as const;
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
+
+// Keep all legacy IDs available to their projects. Only group the settings list.
+function connectionKey(server: Fields, pin = server.host_key) {
+  return JSON.stringify([server.host?.toLowerCase(), server.port ?? 22, server.username,
+    server.jump_id || null, pin?.trim()]);
+}
 
 function PrivateKeyInput({value, onChange, id, browse, picking}: {
   value?: string; onChange?: React.ChangeEventHandler<HTMLInputElement>; id?: string;
@@ -41,6 +47,19 @@ export default function ServerSettings({open, onClose, servers, onChange, native
   const [key, setKey] = useState<HostKey | null>(null);
   const [busy, setBusy] = useState('');
   const [feedback, setFeedback] = useState<{type: 'info' | 'success' | 'error'; text: string; inForm?: boolean} | null>(null);
+
+  const [selected, setSelected] = useState<Record<string, string>>({});
+  const groups = new Map<string, Server[]>();
+  for (const server of servers) {
+    const id = connectionKey(server);
+    const group = groups.get(id);
+    if (group) group.push(server);
+    else groups.set(id, [server]);
+  }
+  function activeProfile(id: string, group: Server[]) {
+    return group.find(item => item.id === selected[id])
+      ?? group.find(item => item.id === project?.server_id) ?? group[0];
+  }
 
   function reset(server: Server | null = null) {
     form.resetFields();
@@ -76,8 +95,22 @@ export default function ServerSettings({open, onClose, servers, onChange, native
     setKey(null);
     await run('scan', async () => {
       await form.validateFields();
-      const {host, port, jump_id} = form.getFieldsValue(true);
-      setKey(await api('/servers/scan-key', {host, port, jump_id}));
+      const fields = form.getFieldsValue(true);
+      const {host, port, jump_id} = fields;
+      const scanned: HostKey = await api('/servers/scan-key', {host, port, jump_id});
+      const id = connectionKey(fields, scanned.host_key);
+      const group = groups.get(id);
+      if (group) {
+        const saved = activeProfile(id, group);
+        setEditing(saved);
+        if (fields.auth_mode !== 'auto' && !form.isFieldTouched('persist')) {
+          form.setFieldValue('persist', !!saved.remember_credentials);
+        }
+        setFeedback({type: 'info', inForm: true,
+          text: `此账号已保存为「${saved.name}」。确认后只更新登录设置，保留原名称、运行环境和项目。`});
+        return;
+      }
+      setKey(scanned);
     });
   }
 
@@ -106,10 +139,13 @@ export default function ServerSettings({open, onClose, servers, onChange, native
         message.success('登录方式已更新');
       } else if (key) {
         const {name, username, host, port, python, jump_id} = values;
-        const server = await api('/servers', {name, username, host, port, python, jump_id, host_key: key.host_key, ...credentials});
-        onChange([server, ...servers]);
+        const {already_saved, ...server}: Server & {already_saved?: boolean} = await api('/servers',
+          {name, username, host, port, python, jump_id, host_key: key.host_key, ...credentials});
+        onChange([server, ...servers.filter(item => item.id !== server.id)]);
         reset();
-        setFeedback({type: 'success', text: `已保存 ${server.name}，可在列表中测试连接。`});
+        setFeedback(already_saved
+          ? {type: 'info', text: `此账号已保存为「${server.name}」。如需修改凭据，请点击「登录设置」。`}
+          : {type: 'success', text: `已保存 ${server.name}，可在列表中测试连接。`});
       }
     });
   }
@@ -191,16 +227,26 @@ export default function ServerSettings({open, onClose, servers, onChange, native
   return <Modal open={open} width={660} title="SSH 计算服务器" footer={null} destroyOnHidden
     onCancel={() => {if (!busy) {reset(); onClose();}}}>
     <div className="saved-servers">
-      {servers.map(server => <div key={server.id}>
-        <span><b>{server.name}</b> {server.username}@{server.host}:{server.port || 22}</span>
-        <Space wrap>
-          <Button type="primary" size="small" loading={busy === 'start:' + server.id}
-            disabled={!!busy} onClick={() => start(server)}>启动 SurfaceKit</Button>
-          <Button size="small" loading={busy === server.id} disabled={!!busy} onClick={() => test(server)}>测试连接</Button>
-          <Button size="small" disabled={!!busy} onClick={() => editRuntime(server)}>运行环境</Button>
-          <Button size="small" disabled={!!busy} onClick={() => reset(server)}>登录设置</Button>
-        </Space>
-      </div>)}
+      {Array.from(groups, ([id, group]) => {
+        const server = activeProfile(id, group);
+        return <div key={server.id}>
+          <Space wrap>
+            {group.length === 1 ? <b>{server.name}</b> :
+              <Select size="small" aria-label="切换已保存的连接" value={server.id} disabled={!!busy}
+                style={{minWidth: 125}} onChange={value => {reset(); setSelected({...selected, [id]: value});}}
+                options={group.map(item => ({value: item.id, label: item.name}))}/>}
+            <span>{server.username}@{server.host}:{server.port || 22}</span>
+            {server.jump_id && <span>经 {servers.find(s => s.id === server.jump_id)?.name || '跳板机'}</span>}
+          </Space>
+          <Space wrap>
+            <Button type="primary" size="small" loading={busy === 'start:' + server.id}
+              disabled={!!busy} onClick={() => start(server)}>启动 SurfaceKit</Button>
+            <Button size="small" loading={busy === server.id} disabled={!!busy} onClick={() => test(server)}>测试连接</Button>
+            <Button size="small" disabled={!!busy} onClick={() => editRuntime(server)}>运行环境</Button>
+            <Button size="small" disabled={!!busy} onClick={() => reset(server)}>登录设置</Button>
+          </Space>
+        </div>;
+      })}
     </div>
     {feedback && !feedback.inForm && <Alert showIcon type={feedback.type} message={feedback.text} style={{marginBottom: 16}}/>}
     {runtimeServer ? <section aria-label="远程运行环境">
@@ -231,7 +277,7 @@ export default function ServerSettings({open, onClose, servers, onChange, native
     <h3>{editing ? `编辑 ${editing.name} 的登录设置` : '添加计算服务器'}</h3>
     <Form form={form} layout="vertical" initialValues={initial} disabled={!!busy}
       onValuesChange={changed => {
-        if ('host' in changed || 'port' in changed || 'jump_id' in changed) {
+        if ('host' in changed || 'port' in changed || 'username' in changed || 'jump_id' in changed) {
           setKey(null); setFeedback(null);
         }
       }}>
