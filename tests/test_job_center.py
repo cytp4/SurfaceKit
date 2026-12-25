@@ -173,6 +173,40 @@ class CenterTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.call('cancel', self.rows(), approved=True)
 
+    def test_normal_zbrent_messages_do_not_flag_completed_relaxations(self):
+        self.prepare()
+        (self.work / 'OUTCAR').write_text(
+            'ZBRENT: increasing intervall\nZBRENT: bracketing found\n'
+            'ZBRENT: interpolating\nreached required accuracy\nGeneral timing and accounting\n'
+        )
+        (self.work / 'cal.out').write_text(
+            "ZBRENT: bisectioning\nZBRENT: extrapolating\nZBRENT: can't locate minimum, use default step\n"
+        )
+        for stat, expected in [('DONE', 'ended'), (None, 'output')]:
+            if stat:
+                self.status['112'] = (stat, 'fixture', str(self.work))
+            else:
+                self.status.clear()
+            rows = self.rows()
+            for row in [rows[0], self.call('detail', rows)['row']]:
+                self.assertEqual(row['state'], expected)
+                self.assertTrue(row['finished'] and row['accuracy'])
+                self.assertEqual(row['issues'], [])
+
+    def test_fatal_diagnostics_are_not_hidden_by_a_footer_or_normal_steps(self):
+        self.prepare()
+        self.status['112'] = ('DONE', 'fixture', str(self.work))
+        (self.work / 'OUTCAR').write_text(
+            'ZBRENT: interpolating\nreached required accuracy\nGeneral timing and accounting\n'
+        )
+        for line, code in [('ZBRENT: fatal error in bracketing', 'ZBRENT'),
+                           ('zbrent: failed to bracket', 'ZBRENT'),
+                           ('ZBRENT: bisectioning\nBRMIX: very serious problems', 'BRMIX')]:
+            (self.work / 'cal.out').write_text(line)
+            row = self.rows()[0]
+            self.assertEqual(row['state'], 'alert')
+            self.assertEqual([item['code'] for item in row['issues']], [code])
+
     def test_done_is_not_ionic_convergence(self):
         self.prepare()
         self.status['112'] = ('DONE', 'fixture', str(self.work))
