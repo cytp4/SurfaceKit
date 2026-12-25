@@ -97,6 +97,15 @@ class AnalysisTests(unittest.TestCase):
         (other / 'INCAR').write_text('changed')
         self.assertIn('INCAR', self.report(keys)['rows'][0]['reason'])
 
+    def test_catalog_carries_result_independently_of_scheduler(self):
+        work, _ = self.make()
+        (work / 'OSZICAR').write_text('1 F= -1 E0= -1.2\n')
+        (work / 'OUTCAR').write_text('General timing and accounting\n')
+        row = analyze(self.root, dict(action='catalog'))['rows'][0]
+        self.assertEqual(row['result_state'], 'completed')
+        self.assertIsNone(row['scheduler'])
+        self.assertNotIn('logs', row)
+
     def test_locked_down_inputs_and_output(self):
         work, r = self.make()
         self.energy(work, -11)

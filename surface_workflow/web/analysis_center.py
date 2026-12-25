@@ -40,6 +40,8 @@ def _catalog(rows):
         'points',
         'job_id',
         'state',
+        'result_state',
+        'scheduler',
         'path',
     )
     return [{k: r.get(k) for k in fields} for r in rows]

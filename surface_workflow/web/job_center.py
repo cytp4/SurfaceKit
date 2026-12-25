@@ -110,6 +110,8 @@ def progress(folder, atoms, details=False):
             if finished or accuracy or not re.search(r'(?m)^[ \t]*ZBRENT[ \t\r]*$', text):
                 continue
         issues.append(dict(code=code, advice=advice))
+    if 'ELECTRONIC SELF-CONSISTENCY WAS NOT ACHIEVED' in text:
+        issues.append(dict(code='SCF', advice='电子自洽未达到要求，请检查电子步数和收敛设置。'))
     result = dict(
         ionic=energies[-1][0] if energies else None,
         electronic=int(electronic[-1]) if electronic else None,
@@ -262,6 +264,55 @@ def _classify(case, scheduler, metrics, missing):
     return 'unknown'
 
 
+def calculation_result(row, *, legacy=False):
+    """Describe VASP evidence separately from the state used by job controls."""
+    state = row['state']
+    scheduler = row.get('scheduler')
+    if state in ('simulation', 'ready', 'running', 'pending', 'suspended', 'stopping'):
+        return None, ''
+    if scheduler == 'EXIT' or state == 'failed':
+        return 'failed', 'LSF 报告作业异常退出，请查看作业日志。'
+    if state == 'missing':
+        return 'unverified', '计算目录缺失，无法检查输出。'
+    if row.get('receipt') in ('uncertain', 'submitting'):
+        return 'unverified', '提交回执尚未确认，请先核对调度记录。'
+
+    codes = {issue['code'] for issue in row.get('issues', [])}
+    # Earlier bridges flagged ordinary line searches as errors. A short
+    # summary cannot tell whether the original ZBRENT message was fatal.
+    if legacy and 'ZBRENT' in codes:
+        logs = '\n'.join(row.get('logs', {}).values()).upper()
+        if not ZBRENT_ERROR.search(logs):
+            codes.remove('ZBRENT')
+    errors = codes - {'NSW', 'SCF'}
+    if errors:
+        return 'failed', '输出中存在错误记录（' + '、'.join(sorted(errors)) + '）。'
+    if row.get('incomplete_xml'):
+        return 'unverified', 'vasprun.xml 不完整，请核对输出文件。'
+    if 'SCF' in codes:
+        return 'unconverged', 'VASP 报告电子自洽未收敛。'
+    limit = row.get('nsw')
+    if 'NSW' in codes or (
+        row.get('finished') and limit and limit > 0 and not row.get('accuracy')
+        and (row.get('ionic') or 0) >= limit
+    ):
+        return 'unconverged', '已用完离子步数，未发现达到弛豫精度的标记。'
+    if state == 'alert':
+        return 'unverified', '告警摘要缺少明确的报错信息，请核对 OUTCAR 和 cal.out。'
+    if not row.get('finished'):
+        return 'unverified', '缺少 VASP 正常结束标记，请核对输出文件。'
+    energy = row.get('energy')
+    if energy is None or not math.isfinite(energy):
+        return 'unverified', '未读到有效的最终能量。'
+    if limit == 0:
+        return 'completed', '静态计算正常结束，已读到最终能量。'
+    if limit is None or limit < 0:
+        return 'unverified', '无法确认计算的离子步设置。'
+    if row.get('accuracy'):
+        return 'converged', 'VASP 已报告达到弛豫精度，计算正常结束。'
+    return 'unverified', '弛豫结束前未发现达到精度的标记，也未达到离子步上限。'
+
+
 def _receipt_matches(folder, jid):
     try:
         receipt = json.loads(_inside(folder, 'submit_info.json').read_text(encoding='utf8'))
@@ -357,6 +408,7 @@ def _describe(root, records, entry, i, queue, live, details=False):
         ),
         **metrics,
     )
+    row['result_state'], row['result_reason'] = calculation_result(row)
     if details:
         row.update(
             reason=case.get('reason', ''),

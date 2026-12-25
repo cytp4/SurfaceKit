@@ -28,7 +28,7 @@ from .mp_sources import source_roots as mp_source_roots
 from .conversations import Conversations,message as conversation_message
 from .bulk_visualization import BulkViewRequest, visualize_bulk_cell
 from .research_runs import RunRequest
-from .job_center import JobRequest
+from .job_center import JobRequest, calculation_result
 from .materials import MaterialRequest
 from .crystal_builder import CrystalInput, build_crystal, lattice_references
 from .analysis_center import AnalysisRequest, analyze
@@ -455,13 +455,32 @@ def create_app(state_dir=None,token=None,public_host=None,*,desktop_local=False,
             action = 'flow_catalog'
         return await studio_call(id, action, body)
 
+    def with_job_result(row):
+        if 'result_state' in row:
+            return row
+        state, reason = calculation_result(row, legacy=True)
+        annotated = dict(row, result_state=state, result_reason=reason)
+        if state == 'unverified':
+            annotated['issues'] = [
+                dict(issue, advice='旧版摘要只记录了 ZBRENT 关键词，需检查原始日志中是否存在明确报错。')
+                if issue['code'] == 'ZBRENT' else issue
+                for issue in row.get('issues', [])
+            ]
+        return annotated
+
     @app.post('/api/studio/{id}/jobs')
     async def studio_jobs(id: str, body: JobRequest):
         if id=='offline':
             raise HTTPException(400,'离线示例没有服务器作业。')
         if body.action not in ('overview','detail') and not body.approved:
             raise HTTPException(409,'请先确认作业操作。')
-        return await studio_call(id,'job_center',body)
+        result = await studio_call(id, 'job_center', body)
+        # Existing remote installations return progress fields but no result.
+        if body.action == 'overview':
+            return {**result, 'rows': [with_job_result(row) for row in result['rows']]}
+        if body.action == 'detail':
+            return {**result, 'row': with_job_result(result['row'])}
+        return result
 
     @app.post('/api/studio/{id}/runs')
     async def studio_runs(id: str, body: RunRequest):

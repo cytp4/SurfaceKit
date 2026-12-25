@@ -27,6 +27,36 @@ class RemoteRuntimeErrors(unittest.IsolatedAsyncioTestCase):
 
 
 class WebJobsTests(unittest.TestCase):
+    def test_existing_bridge_result_without_additional_queries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = create_app(tmp, 'test-token')
+            project = app.state.store.put('project', dict(root='/work', server_id='test', name='Demo'))
+            endpoint = f"/api/studio/{project['id']}/jobs"
+            complete = dict(state='ended', scheduler='DONE', finished=True, accuracy=True,
+                            nsw=50, ionic=3, energy=-1., issues=[])
+            legacy = dict(complete, state='alert', issues=[dict(code='ZBRENT')])
+            with TestClient(app, base_url='http://localhost',
+                            headers={'Authorization':'Bearer test-token'}) as client, \
+                    patch.object(app.state.executor, 'call', new_callable=AsyncMock) as execute:
+                execute.return_value = dict(rows=[
+                    complete, dict(complete, state='output', scheduler=None, nsw=0),
+                    dict(complete, state='alert', issues=[dict(code='NSW')], accuracy=False, ionic=50),
+                    dict(complete, state='failed', scheduler='EXIT'), dict(complete, finished=False),
+                    dict(complete, state='running', scheduler='RUN'), legacy,
+                ])
+                rows = client.post(endpoint, json={'action': 'overview'}).json()['rows']
+                self.assertEqual([r['result_state'] for r in rows],
+                                 ['converged', 'completed', 'unconverged', 'failed', 'unverified', None, 'unverified'])
+                self.assertEqual(rows[0]['state'], 'ended')
+                self.assertIn('关键词', rows[-1]['issues'][0]['advice'])
+                execute.assert_awaited_once()
+                execute.return_value = dict(row=dict(complete, state='alert', issues=[dict(code='ZBRENT')],
+                                                     logs={'cal.out':'ZBRENT: fatal error in bracketing'}))
+                key = dict(task='a'*32, run='b'*32, index=0, token='c'*64)
+                detail = client.post(endpoint, json={'action':'detail', 'selection':[key]}).json()['row']
+                self.assertEqual(detail['result_state'], 'failed')
+                self.assertEqual(execute.await_count, 2)
+
     def test_start_workbench_checks_environment_and_reuses_default_project(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = create_app(tmp, 'test-token')
